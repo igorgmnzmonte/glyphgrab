@@ -1,7 +1,8 @@
 name: CI
 
-# Testa no Linux e no Windows e gera os executáveis do Windows (instalador NSIS + portátil).
-# Os .exe ficam disponíveis para download na aba Actions, em "Artifacts", de cada execução.
+# Testa no Linux e no Windows e gera os pacotes (Windows: instalador NSIS + portátil;
+# Linux: AppImage + pacman). Cada execução deixa os arquivos em "Artifacts" na aba Actions.
+# Ao enviar uma tag vX.Y.Z (igual à versão do package.json), publica um Release com eles.
 
 on:
   push:
@@ -100,3 +101,109 @@ jobs:
             dist/GlyphGrab-*-portable-x64.exe
           if-no-files-found: error
           retention-days: 30
+
+  linux-packages:
+    name: Pacotes (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Dependências do sistema (empacotamento + teste do app)
+        run: |
+          sudo apt-get update
+          # bsdtar: alvo pacman; xvfb e libs: rodar o app empacotado no teste de OCR
+          sudo apt-get install -y --no-install-recommends libarchive-tools xvfb libnss3 libgbm1 libasound2t64 libgtk-3-0
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run prepare-assets
+
+      - name: Build (AppImage + pacman)
+        run: pnpm exec electron-builder --linux AppImage pacman --publish never
+
+      - name: OCR a partir do app empacotado
+        run: |
+          out=$(xvfb-run --auto-servernum dist/linux-unpacked/glyphgrab --ocr-file=test/fixtures/terminal-dark.png 2>/dev/null)
+          echo "$out"
+          echo "$out" | grep -q 'access denied' || { echo '::error::OCR do app empacotado não reconheceu o texto esperado'; exit 1; }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GlyphGrab-linux-x64
+          path: |
+            dist/GlyphGrab-*.AppImage
+            dist/GlyphGrab-*.pacman
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: Publicar Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [test-linux, windows, linux-packages]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tag igual à versão do package.json
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          pkg=$(node -p "require('./package.json').version")
+          if [ "$tag" != "$pkg" ]; then
+            echo "::error::a tag $GITHUB_REF_NAME não corresponde à versão $pkg do package.json"
+            exit 1
+          fi
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+
+      - name: Checksums
+        working-directory: release
+        run: |
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Notas do release
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          cat > notes.md <<NOTES
+          Extraia texto de qualquer área da tela via OCR (offline, português + inglês) direto para a área de transferência.
+
+          ## Downloads
+
+          | Sistema | Arquivo | Observação |
+          |---|---|---|
+          | Windows 10/11 | \`GlyphGrab-Setup-$v-x64.exe\` | instalador, por usuário (sem administrador) |
+          | Windows 10/11 | \`GlyphGrab-$v-portable-x64.exe\` | portátil, sem instalação |
+          | Linux | \`GlyphGrab-$v-x86_64.AppImage\` | \`chmod +x\` e execute |
+          | Arch / CachyOS | \`GlyphGrab-$v-x64.pacman\` | \`sudo pacman -U GlyphGrab-$v-x64.pacman\` |
+
+          O Windows SmartScreen pode avisar na primeira execução (executável não assinado):
+          **Mais informações** → **Executar assim mesmo**. Confira a integridade com \`SHA256SUMS.txt\`.
+
+          Uso: \`Ctrl+Shift+X\`, arraste sobre o texto e solte. Detalhes no [README](https://github.com/$GITHUB_REPOSITORY#readme).
+          NOTES
+          cat notes.md
+
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" release/* \
+            --title "GlyphGrab $GITHUB_REF_NAME" \
+            --notes-file notes.md \
+            --verify-tag

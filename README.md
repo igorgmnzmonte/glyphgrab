@@ -20,17 +20,17 @@ O menu da bandeja também tem *Copiar Último Texto* e *Iniciar com o Sistema*.
 
 ### Baixar
 
-Os executáveis são gerados automaticamente pelo GitHub Actions a cada atualização:
-
-1. Abra a aba [Actions](https://github.com/igorgmnzmonte/glyphgrab/actions) do repositório
-   (é preciso estar logado no GitHub para baixar).
-2. Entre na execução mais recente com ✅.
-3. Em **Artifacts**, baixe `GlyphGrab-windows-x64` (um .zip com os dois arquivos):
+Baixe a versão mais recente na página de
+**[Releases](https://github.com/igorgmnzmonte/glyphgrab/releases/latest)** (não precisa de conta no GitHub):
 
 | Arquivo | Para quê |
 |---|---|
 | `GlyphGrab-Setup-1.0.0-x64.exe` | instalador: só para o seu usuário, sem pedir administrador; permite escolher a pasta; cria atalho no Menu Iniciar |
 | `GlyphGrab-1.0.0-portable-x64.exe` | executável único, sem instalação (ex.: pendrive) |
+
+Builds de desenvolvimento (de cada atualização, antes de virar versão) ficam na aba
+[Actions](https://github.com/igorgmnzmonte/glyphgrab/actions) → execução com ✅ → **Artifacts**
+(exige login no GitHub; expiram em 30 dias).
 
 O Windows SmartScreen pode avisar na primeira execução, porque o executável não é assinado
 digitalmente: clique em **Mais informações** → **Executar assim mesmo**.
@@ -158,6 +158,10 @@ script* → `glyphgrab --capture` → defina `Ctrl+Shift+X`.
 
 ### Gerar pacotes
 
+O AppImage e o `.pacman` prontos também estão nos
+[Releases](https://github.com/igorgmnzmonte/glyphgrab/releases/latest). Para gerar localmente:
+
+
 ```bash
 pnpm run dist:linux     # dist/GlyphGrab-1.0.0-x86_64.AppImage e dist/GlyphGrab-1.0.0-x64.pacman
 sudo pacman -U dist/GlyphGrab-1.0.0-x64.pacman      # instala em /opt/GlyphGrab + /usr/bin/glyphgrab
@@ -201,6 +205,17 @@ No Wayland uma janela não escolhe a própria posição: o overlay abre em tela 
 em foco (no Hyprland/KDE, por padrão, o monitor sob o cursor). No Windows o overlay cobre
 exatamente o monitor e é reajustado depois de aparecer, porque o Windows reescala a janela ao
 mudar de monitor com outra escala.
+
+### Publicar uma versão
+
+1. Atualize `"version"` no `package.json` (ex.: `1.1.0`) e faça commit.
+2. Crie e envie a tag correspondente:
+   ```bash
+   git tag v1.1.0
+   git push origin v1.1.0
+   ```
+3. O GitHub Actions testa no Linux e no Windows, gera os 4 pacotes e publica o Release com
+   `SHA256SUMS.txt`. Se a tag não bater com a versão do `package.json`, a publicação é recusada.
 
 ### Estrutura do projeto
 
