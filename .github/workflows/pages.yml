@@ -1,0 +1,47 @@
+name: Site
+
+# Publishes site/ (English at /, Portuguese at /pt/) to GitHub Pages.
+# Needs Settings > Pages > Source: "GitHub Actions" once.
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # the Portuguese page is generated from the English one; fail if it was not rebuilt
+      - name: Check pt/index.html is current
+        run: |
+          cp site/pt/index.html /tmp/pt-committed.html
+          python3 site/tools/build-pt.py
+          diff -q /tmp/pt-committed.html site/pt/index.html || { echo "::error::site/pt/index.html is stale: run python3 site/tools/build-pt.py"; exit 1; }
+
+      - name: Collect the public files
+        run: |
+          mkdir _site
+          cp -r site/index.html site/pt site/assets site/favicon.svg site/share.jpg site/site.css site/site.js _site/
+          touch _site/.nojekyll
+
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v5

@@ -1,0 +1,209 @@
+/* GlyphGrab page CSS: only what sits inside the visuals (the app's own UI drawn as live HTML),
+   the logo, keys and the tab panels. Everything else is system.css and the kit. */
+
+.gg-logo { width: 28px; height: 28px; flex: none; border-radius: 7px; }
+.nav__logo:has(.gg-logo) { gap: var(--s-3); }
+
+kbd {
+  font: 500 0.86em/1 var(--font-mono);
+  padding: 3px 6px 4px;
+  border: 1px solid color-mix(in oklab, currentColor 28%, transparent);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+code { font: 0.92em/1 var(--font-mono); }
+.gg-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+
+/* ------------------------------------------------------------------ the remote window */
+.gg-win {
+  --gg-cyan: #00e5ff;
+  --gg-screen: #0d1117;
+  display: flex; flex-direction: column;
+  background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r);
+  box-shadow: var(--u-shadow); overflow: hidden; color: var(--u-ink);
+}
+.gg-win__bar {
+  display: flex; align-items: center; gap: 12px; flex: none;
+  height: 40px; padding: 0 16px; font: 500 13px/1 var(--font-text);
+  border-bottom: 1px solid var(--u-line); color: var(--u-text-2);
+}
+.gg-win__meta { margin-left: auto; color: var(--u-muted); font-size: 12px; }
+.gg-win__screen { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; background: var(--gg-screen); }
+.gg-term { padding: 16px 20px; font: 400 13px/22px var(--font-mono); color: #c9d1d9; user-select: none; -webkit-user-select: none; }
+.gg-ln { white-space: pre; }
+.gg-ln b { font-weight: 500; color: #7ee787; }
+.gg-caret { display: inline-block; width: 8px; height: 15px; vertical-align: -3px; background: #c9d1d9; }
+
+/* hero: the window cut by the frame's right and bottom edges */
+[data-gg-hero] .gg-win { width: 640px; height: 520px; }
+.gg-hero-sel {
+  position: absolute; pointer-events: none;
+  --sx: 12px; --sy: 57px; --sw: 214px; --sh: 50px;
+  left: var(--sx); top: var(--sy); width: var(--sw); height: var(--sh);
+  border: 2px solid var(--gg-cyan); box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.5);
+}
+.gg-hero-sel .gg-badge { left: calc(100% + 10px); top: 50%; transform: translateY(-50%); }
+.gg-hero-toast { width: 340px; }
+
+/* one run on load (about 3.4 s), then the picture holds; it runs again when the pointer comes in */
+[data-gg-hero].is-play .gg-hero-sel { animation: gg-sel 3.4s cubic-bezier(.16, 1, .3, 1) both; }
+[data-gg-hero].is-play .gg-hero-toast { animation: gg-toast 3.4s cubic-bezier(.16, 1, .3, 1) both; }
+@keyframes gg-sel { 0% { opacity: 0; width: 0; height: 0 } 12% { opacity: 1; width: 0; height: 0 } 50%, 100% { opacity: 1; width: var(--sw); height: var(--sh) } }
+@keyframes gg-toast { 0%, 58% { opacity: 0; transform: translateY(12px) } 72%, 100% { opacity: 1; transform: none } }
+@media (prefers-reduced-motion: reduce) {
+  [data-gg-hero].is-play :is(.gg-hero-sel, .gg-hero-toast) { animation: none; }
+}
+
+.gg-badge {
+  position: absolute; padding: 4px 8px; border-radius: 6px; white-space: nowrap;
+  font: 500 12px/1 var(--font-mono); color: #0b1220; background: var(--gg-cyan, #00e5ff);
+}
+
+/* the notification the app shows (Windows Action Center / libnotify), in the app's own colours */
+.gg-toast {
+  display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px;
+  background: var(--u-bg); color: var(--u-ink);
+  border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow);
+  font: 13px/1.45 var(--font-text);
+}
+.gg-toast img { border-radius: 8px; flex: none; }
+.gg-toast > span { display: grid; gap: 2px; min-width: 0; }
+.gg-toast b { font-weight: 500; }
+.gg-toast > span > span { color: var(--u-muted); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+/* ------------------------------------------------------------------ the live demo */
+.gg-demo { margin-top: var(--s-7); }
+.gg-demo .gg-win__screen { cursor: crosshair; touch-action: none; }
+.gg-demo .gg-term { padding: 20px 24px; }
+.gg-ov { position: absolute; inset: 0; z-index: 2; }
+.gg-ov:not(:has(.gg-ov__sel:not([hidden]))) { background: rgb(0 0 0 / 0.5); }
+.gg-ov__sel {
+  position: absolute; border: 2px solid var(--gg-cyan);
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.5);
+}
+.gg-ov__sel .gg-badge { left: calc(100% + 10px); top: calc(100% + 8px); }
+.gg-ov__hint {
+  position: absolute; left: 50%; top: 16px; transform: translateX(-50%);
+  padding: 8px 14px; border-radius: 8px; white-space: nowrap;
+  font: 13px/1.3 var(--font-text); color: #e9eef5; background: rgb(11 18 32 / 0.92);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+.gg-ov__hint kbd { font-size: 12px; }
+.gg-demo-toast { position: absolute; right: 20px; bottom: 20px; z-index: 3; width: min(380px, calc(100% - 40px)); }
+.gg-demo-toast:not([hidden]) { animation: gg-in .45s cubic-bezier(.16, 1, .3, 1) both; }
+@keyframes gg-in { from { opacity: 0; transform: translateY(12px) } }
+@media (prefers-reduced-motion: reduce) { .gg-demo-toast:not([hidden]) { animation: none; } }
+@media (max-width: 639px) {
+  .gg-demo .gg-term { padding: 16px; font-size: 12px; line-height: 20px; }
+  .gg-ov__hint { display: none; }
+  .gg-win__meta { display: none; }
+}
+
+/* ------------------------------------------------------------------ feature card UI */
+.gg-cli { width: 100%; font: 13px/22px var(--font-mono); overflow: hidden; }
+.gg-cli__head { display: flex; align-items: center; gap: 12px; height: 36px; padding: 0 14px; border-bottom: 1px solid var(--u-line); font: 500 12px/1 var(--font-text); color: var(--u-muted); }
+.gg-cli__head > span:last-child { display: inline-flex; align-items: center; gap: 6px; }
+.gg-cli__body { padding: 12px 16px 16px; }
+.gg-cli__body > div { white-space: pre-wrap; overflow-wrap: anywhere; }
+.gg-cli__body b { color: var(--u-accent-text); font-weight: 500; }
+.gg-cli__out { color: var(--u-text-2); }
+.gg-cli__dim { color: var(--u-muted); }
+.gg-cli .gg-caret { background: var(--u-ink); }
+.gg-cli--wide { width: 600px; }
+.wide > .gg-cli--wide, .wide > .gg-files { width: 100%; }
+
+.gg-displays { width: 460px; padding: 16px; font: 13px/1.4 var(--font-text); }
+.gg-displays__head { font-weight: 500; margin-bottom: 12px; }
+.gg-displays__map { display: flex; align-items: flex-end; gap: 4%; padding: 16px; border-radius: 8px; background: var(--u-fill-2); }
+.gg-mon { position: relative; display: grid; place-content: center; gap: 2px; text-align: center; aspect-ratio: 16 / 9; border-radius: 6px; border: 1px solid var(--u-line-2); background: var(--u-bg); font: 12px/1.2 var(--font-mono); color: var(--u-muted); }
+.gg-mon small { font-size: 12px; }
+.gg-mon--ext { flex: 0 0 54%; }
+.gg-mon--main { flex: 0 0 42%; }
+.gg-mon.is-on { border: 2px solid var(--u-accent); color: var(--u-ink); }
+.gg-cursor { position: absolute; right: 12%; bottom: 10%; width: 16px; height: 16px; fill: var(--u-ink); stroke: var(--u-bg); stroke-width: 1; }
+.gg-displays__row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--u-line); color: var(--u-muted); }
+.gg-displays__row b { font-weight: 500; color: var(--u-ink); }
+
+.gg-menu { width: 330px; padding: 6px; font: 13px/1 var(--font-text); }
+.gg-menu__item { padding: 10px 12px; border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gg-menu__item.is-hot { background: var(--u-tint-2); }
+.gg-menu__sep { height: 1px; margin: 6px 8px; background: var(--u-line); }
+.gg-menu__check { position: relative; padding-left: 34px; }
+.gg-menu__check::before { content: ""; position: absolute; left: 12px; top: 50%; width: 12px; height: 7px; margin-top: -6px; border: solid var(--u-ink); border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+
+.gg-files { width: 560px; padding: 8px; font: 13px/1.4 var(--font-text); }
+.gg-files__head { padding: 10px 12px 12px; font-weight: 500; color: var(--u-muted); }
+.gg-file { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-top: 1px solid var(--u-line); }
+.gg-file b { display: block; font: 500 13px/1.4 var(--font-mono); }
+.gg-file small { color: var(--u-muted); font-size: 12px; }
+.gg-file__ic { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 8px; background: var(--u-tile); box-shadow: var(--u-tile-edge); }
+.gg-file__ic img { width: 18px; height: 18px; }
+.gg-file__ic--txt { font: 500 14px/1 var(--font-mono); color: #25303a; }
+.gg-smart { display: grid; gap: 4px; margin: 12px 4px 4px; padding: 14px 16px; border-radius: 8px; background: #0b5394; color: #fff; }
+.gg-smart b { font-weight: 500; }
+.gg-smart span { font-size: 12px; opacity: .9; }
+
+/* ------------------------------------------------------------------ download tabs */
+.gg-tabpanels { margin-top: var(--s-6); }
+.gg-tabpanel p + p { margin-top: var(--s-4); }
+.gg-links { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-6); }
+#download .tabs { margin-top: var(--s-6); }
+
+/* the demo's keyboard trigger is a button set as the kit's text link */
+button.link { appearance: none; background: none; border: 0; border-radius: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+
+/* the hero's notification is a second piece over the window: hidden under 1024, as every .at-over */
+@media (max-width: 1023px) { [data-gg-hero] .at-over { display: none; } }
+
+/* platforms the release is built and tested for, with their real marks */
+.gg-platforms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); margin-top: var(--s-6); }
+.gg-platforms > span { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-md); font-size: var(--t-small); }
+.gg-platforms img { width: 32px; height: 32px; padding: 6px; border-radius: 8px; background: #fff; flex: none; }
+
+/* the statement's soft ground holds the section to its screen (its own minimum is 760px) */
+#private { --g-screen: 100svh; }
+@media (max-width: 639px) { #private { --g-screen: 100lvh; } }
+
+/* a tablet keeps the cards two by two: their panels grow so each screen's row reaches its foot */
+@media (min-width: 640px) and (max-width: 1023px) { #features .card--open > .panel { --p-h: 520px; } }
+@media (max-width: 639px) { #features .card--open > .panel { --p-h: 140px; } }
+
+/* a phone: the hero console in a smaller font, so its lines stay whole */
+@media (max-width: 639px) {
+  [data-gg-hero] .gg-term { font-size: 11px; line-height: 19px; padding: 12px 14px; }
+}
+
+/* a phone: the hero's size badge sits under the selection, inside the console */
+@media (max-width: 639px) {
+  .gg-hero-sel { --sx: 9px; --sy: 47px; --sw: 172px; --sh: 44px; }
+  .gg-hero-sel .gg-badge { left: 0; top: calc(100% + 8px); transform: none; }
+}
+
+/* a phone: the download frame takes what the screen leaves under the tabs, not a square */
+@media (max-width: 639px) { #download .frame--split { --ratio: 0px; } #download .grid.fill { flex: 1 0 auto; } }
+
+/* a tablet stacks the questions under their intro: the platforms go three to a row */
+@media (min-width: 640px) and (max-width: 1023px) { .gg-platforms { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* under 420px the bar holds the name and the menu button; the download button is in the menu */
+@media (max-width: 419px) { .nav:not(.is-open) .nav__actions { display: none; } .nav:not(.is-open) .nav__actions + .nav__toggle { margin-left: auto; } }
+
+/* stacked (tablet, phone): the questions sit at the foot of the section, the intro at its top */
+@media (max-width: 1023px) { #faq > .wrap.grid { align-content: space-between; } }
+@media (min-width: 640px) and (max-width: 1023px) {
+  #faq .faq > .faq__item { padding-block: var(--s-4); }
+  #faq .faq > .faq__item:first-child { padding-top: 0; }
+}
+
+/* the privacy statement's three facts, on one line of columns under it */
+.gg-facts { list-style: none; margin: var(--s-7) 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gutter); max-width: 960px; }
+.gg-facts li { display: grid; gap: var(--s-2); padding-top: var(--s-4); border-top: 1px solid var(--line-strong); }
+.gg-facts b { font: 500 var(--t-small)/1.2 var(--font-mono); color: var(--muted); }
+@media (max-width: 639px) { .gg-facts { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); margin-top: var(--s-6); } }
+
+/* 1024-1279: the demo console a little tighter, so its last line stays whole under a longer intro */
+@media (min-width: 1024px) and (max-width: 1279px) { .gg-demo .gg-term { padding: 14px 24px; } }
+
+/* a tablet: the platform tiles a little lower */
+@media (min-width: 640px) and (max-width: 1023px) { .gg-platforms > span { padding: var(--s-2) var(--s-3); } }

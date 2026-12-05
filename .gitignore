@@ -2,3 +2,8 @@ node_modules/
 dist/
 tessdata/*.part
 *.log
+
+# site: checker profiles, crops and screenshots (local only)
+site/.taste-skill/
+site/pt/.taste-skill/
+site/shots/
