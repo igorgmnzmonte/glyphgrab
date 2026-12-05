@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <!-- Sem rede, sem inline script/style: só arquivos locais e o blob da captura. -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self'; style-src 'self'; img-src blob:; base-uri 'none'; form-action 'none'">
+  <title>GlyphGrab Overlay</title>
+  <link rel="stylesheet" href="overlay.css">
+</head>
+<body>
+  <img id="shot" alt="" draggable="false">
+  <div id="dim"></div>
+  <div id="selection" hidden></div>
+  <div id="badge" hidden></div>
+  <div id="hint">Arraste para selecionar o texto &middot; <kbd>Esc</kbd> ou botão direito para cancelar</div>
+  <script src="overlay.js"></script>
+</body>
+</html>

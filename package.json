@@ -1,0 +1,116 @@
+{
+  "name": "glyphgrab",
+  "productName": "GlyphGrab",
+  "version": "1.0.0",
+  "description": "Extrai texto de qualquer área da tela (Guacamole, VMs, terminais) via OCR e copia para a área de transferência.",
+  "main": "main.js",
+  "desktopName": "glyphgrab.desktop",
+  "license": "MIT",
+  "author": {
+    "name": "Igor Monte",
+    "email": "234675407+igorgmnzmonte@users.noreply.github.com"
+  },
+  "homepage": "https://github.com/igorgmnzmonte/glyphgrab",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/igorgmnzmonte/glyphgrab.git"
+  },
+  "bugs": "https://github.com/igorgmnzmonte/glyphgrab/issues",
+  "private": true,
+  "scripts": {
+    "start": "electron . --ozone-platform-hint=auto --enable-features=WaylandWindowDecorations,GlobalShortcutsPortal",
+    "dev": "GLYPHGRAB_DEBUG=1 electron . --ozone-platform-hint=auto --enable-features=WaylandWindowDecorations,GlobalShortcutsPortal --enable-logging",
+    "dev:nosandbox": "GLYPHGRAB_DEBUG=1 electron . --no-sandbox --ozone-platform-hint=auto --enable-features=WaylandWindowDecorations,GlobalShortcutsPortal --enable-logging",
+    "capture": "electron . --capture --ozone-platform-hint=auto --enable-features=WaylandWindowDecorations,GlobalShortcutsPortal",
+    "icon": "node scripts/gen-icon.js",
+    "fetch-tessdata": "node scripts/fetch-tessdata.js",
+    "test": "node test/run-tests.js",
+    "check": "node --check main.js && node --check preload.js && node --check overlay.js && node --check lib/icon.js",
+    "prepare-assets": "node scripts/gen-icon.js && node scripts/fetch-tessdata.js",
+    "pack": "pnpm run prepare-assets && electron-builder --linux dir",
+    "dist:linux": "pnpm run prepare-assets && electron-builder --linux AppImage pacman",
+    "dist:win": "pnpm run prepare-assets && electron-builder --win nsis --x64"
+  },
+  "dependencies": {
+    "tesseract.js": "^7.0.0"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "io.github.igorgmnzmonte.glyphgrab",
+    "productName": "GlyphGrab",
+    "executableName": "glyphgrab",
+    "artifactName": "${productName}-${version}-${arch}.${ext}",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "overlay.html",
+      "overlay.css",
+      "overlay.js",
+      "lib/**/*",
+      "assets/icon.png",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "tessdata",
+        "to": "tessdata",
+        "filter": [
+          "*.traineddata.gz"
+        ]
+      }
+    ],
+    "asar": true,
+    "linux": {
+      "target": [
+        "AppImage",
+        "pacman"
+      ],
+      "category": "Utility",
+      "syncDesktopName": true,
+      "icon": "build/icon.png",
+      "synopsis": "OCR de áreas da tela para a área de transferência",
+      "executableArgs": [
+        "--ozone-platform-hint=auto",
+        "--enable-features=WaylandWindowDecorations,GlobalShortcutsPortal"
+      ],
+      "desktop": {
+        "entry": {
+          "Name": "GlyphGrab",
+          "Comment": "Extrair texto da tela (OCR) para a área de transferência",
+          "Keywords": "ocr;texto;captura;screenshot;clipboard;"
+        }
+      }
+    },
+    "pacman": {
+      "depends": [
+        "gtk3",
+        "nss",
+        "alsa-lib",
+        "libnotify",
+        "libappindicator-gtk3",
+        "wl-clipboard"
+      ]
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": false,
+      "createStartMenuShortcut": true,
+      "shortcutName": "GlyphGrab"
+    }
+  }
+}
