@@ -1,263 +1,272 @@
 # GlyphGrab
 
-Utilitário de bandeja: selecione uma área da tela (sessão Guacamole, VM, terminal…), o texto é
-reconhecido por OCR (`eng+por`, tesseract.js 7) e vai direto para a área de transferência.
-Funciona offline, no **Windows 10/11** e no **Linux** (Wayland e X11).
+**English** · [Português](README.pt-BR.md) · [Website](https://igorgmnzmonte.github.io/glyphgrab/)
 
-## Como usar
+A system tray utility: select any area of the screen (a Guacamole session, a VM, a terminal…),
+the text is recognized with OCR (`eng+por`, tesseract.js 7) and goes straight to the clipboard.
+Works offline, on **Windows 10/11** and **Linux** (Wayland and X11).
 
-1. Deixe o GlyphGrab aberto: ele fica só na bandeja do sistema, sem janela.
-2. Pressione `Ctrl+Shift+X` (ou use o menu da bandeja → *Capturar Texto*).
-3. Arraste com o botão esquerdo sobre o texto e solte.
-4. O texto já está na área de transferência — uma notificação mostra o início dele.
+## Usage
 
-`Esc` ou o botão direito cancelam. Seleções menores que 10×10 px são ignoradas.
-O menu da bandeja também tem *Copiar Último Texto* e *Iniciar com o Sistema*.
+1. Keep GlyphGrab running: it lives in the system tray, with no window.
+2. Press `Ctrl+Shift+X` (or use the tray menu → *Capture Text*).
+3. Drag with the left mouse button over the text and release.
+4. The text is already on the clipboard — a notification shows how it starts.
+
+`Esc` or the right mouse button cancel. Selections smaller than 10×10 px are ignored.
+The tray menu also has *Copy Last Text* and *Launch at Startup*.
+
+The interface (menu, notifications, installer) follows the system language: Portuguese when the
+system is in Portuguese, English otherwise. To force one, set `GLYPHGRAB_LANG=en` or `pt`.
 
 ---
 
 ## Windows 10 / 11
 
-### Baixar
+### Download
 
-Baixe a versão mais recente na página de
-**[Releases](https://github.com/igorgmnzmonte/glyphgrab/releases/latest)** (não precisa de conta no GitHub):
+Get the latest version from the
+**[Releases](https://github.com/igorgmnzmonte/glyphgrab/releases/latest)** page (no GitHub account needed):
 
-| Arquivo | Para quê |
+| File | What it is |
 |---|---|
-| `GlyphGrab-Setup-1.0.0-x64.exe` | instalador: só para o seu usuário, sem pedir administrador; permite escolher a pasta; cria atalho no Menu Iniciar |
-| `GlyphGrab-1.0.0-portable-x64.exe` | executável único, sem instalação (ex.: pendrive) |
+| `GlyphGrab-Setup-<version>-x64.exe` | installer: for your user only, no administrator rights; lets you pick the folder; adds a Start Menu shortcut |
+| `GlyphGrab-<version>-portable-x64.exe` | single executable, no installation (e.g. on a USB drive) |
 
-Builds de desenvolvimento (de cada atualização, antes de virar versão) ficam na aba
-[Actions](https://github.com/igorgmnzmonte/glyphgrab/actions) → execução com ✅ → **Artifacts**
-(exige login no GitHub; expiram em 30 dias).
+Development builds (from every change, before they become a release) are in the
+[Actions](https://github.com/igorgmnzmonte/glyphgrab/actions) tab → a run with ✅ → **Artifacts**
+(requires a GitHub login; they expire after 30 days).
 
-O Windows SmartScreen pode avisar na primeira execução, porque o executável não é assinado
-digitalmente: clique em **Mais informações** → **Executar assim mesmo**.
+Windows SmartScreen may warn on first launch because the executable is not code-signed:
+click **More info** → **Run anyway**.
 
-### Como funciona no Windows
+### How it behaves on Windows
 
-- **Vários monitores e escala de tela (100%, 125%, 150%, 175%…):** a captura vem do monitor
-  onde está o cursor, na resolução real dele, mesmo com monitores de escalas diferentes ou
-  posicionados à esquerda/acima do principal.
-- **`Esc` sempre cancela:** enquanto o recorte está aberto, `Esc` funciona mesmo que o Windows
-  não tenha dado foco à janela.
-- **Notificações** aparecem como "GlyphGrab", com ícone, na Central de Ações.
-- **Iniciar com o Sistema** registra o app na inicialização do seu usuário. No portátil, aponta
-  para o próprio `.exe` (deixe-o sempre na mesma pasta).
-- **Ícone da bandeja** nítido de 100% a 300% de escala.
+- **Multiple monitors and display scaling (100%, 125%, 150%, 175%…):** the capture comes from
+  the monitor under the cursor, at its real resolution, even with monitors at different scales
+  or placed to the left of/above the primary one.
+- **`Esc` always cancels:** while the selection is open, `Esc` works even if Windows did not
+  give the window focus.
+- **Notifications** show up as "GlyphGrab", with its icon, in the Action Center.
+- **Launch at Startup** registers the app at your user's sign-in. For the portable build, it
+  points to the `.exe` itself (keep it in the same folder).
+- **Tray icon** stays sharp from 100% to 300% scaling.
 
-### Desenvolver no Windows
+### Developing on Windows
 
-Pré-requisitos (PowerShell):
+Prerequisites (PowerShell):
 
 ```powershell
 winget install OpenJS.NodeJS.LTS
 winget install Git.Git
-winget install pnpm.pnpm          # ou: npm install -g pnpm
+winget install pnpm.pnpm          # or: npm install -g pnpm
 git clone https://github.com/igorgmnzmonte/glyphgrab.git
 cd glyphgrab
 pnpm install
-pnpm run prepare-assets           # ícones (.png/.ico) + modelos OCR locais
+pnpm run prepare-assets           # icons (.png/.ico) + local OCR models
 ```
 
-Modo dev e testes (PowerShell ou CMD):
+Dev mode and tests (PowerShell or CMD):
 
 ```powershell
-pnpm start                        # fica na bandeja; Ctrl+Shift+X ou clique no ícone
-pnpm dev                          # o mesmo, com logs (--glyphgrab-debug)
-pnpm test                         # 41 testes: unitários + Electron offscreen
-.\node_modules\.bin\electron . --ocr-file=test\fixtures\terminal-dark.png   # OCR sem interface
+pnpm start                        # stays in the tray; Ctrl+Shift+X or click the icon
+pnpm dev                          # same, with logs (--glyphgrab-debug)
+pnpm test                         # unit tests + offscreen Electron
+.\node_modules\.bin\electron . --ocr-file=test\fixtures\terminal-dark.png   # OCR without UI
 ```
 
-Gerar os executáveis (saem em `dist\`):
+Build the executables (written to `dist\`):
 
 ```powershell
-pnpm run dist:win                 # instalador NSIS + .exe portátil
-pnpm run pack:win                 # só a pasta dist\win-unpacked, para testar rápido
+pnpm run dist:win                 # NSIS installer + portable .exe
+pnpm run pack:win                 # just dist\win-unpacked, for a quick test
 ```
 
-Em modo dev, *Iniciar com o Sistema* fica desativado (registraria o `electron.exe` genérico) e as
-notificações podem aparecer como "electron.exe" — no app instalado ambos funcionam normalmente.
+In dev mode, *Launch at Startup* is disabled (it would register the generic `electron.exe`) and
+notifications may show up as "electron.exe" — both work normally in the installed app.
 
 ---
 
-## Linux (CachyOS / Arch — Wayland e X11)
+## Linux (CachyOS / Arch — Wayland and X11)
 
-### Preparação do sistema
+### System setup
 
 ```bash
-# Node + gerenciador de pacotes (pnpm; npm também funciona)
+# Node + package manager (pnpm; npm also works)
 sudo pacman -S --needed nodejs pnpm
 
-# Bandeja (AppIndicator/StatusNotifier), notificações e clipboard
+# Tray (AppIndicator/StatusNotifier), notifications and clipboard
 sudo pacman -S --needed libappindicator-gtk3 libnotify wl-clipboard xclip
 
-# Captura silenciosa no Wayland
+# Silent capture on Wayland
 sudo pacman -S --needed grim          # Hyprland / Sway / wlroots
-# KDE Plasma já traz o spectacle; no GNOME é usado o portal (desktopCapturer)
+# KDE Plasma already ships spectacle; GNOME uses the portal (desktopCapturer)
 ```
 
-> **Hyprland:** o ícone só aparece se a sua barra tiver bandeja (ex.: módulo `tray` do Waybar).
+> **Hyprland:** the icon only shows up if your bar has a tray (e.g. Waybar's `tray` module).
 
-Dependências do projeto:
+Project dependencies:
 
 ```bash
 git clone https://github.com/igorgmnzmonte/glyphgrab.git
 cd glyphgrab
 pnpm install
-pnpm run prepare-assets   # ícones + modelos OCR locais (opcional em dev; sem eles o
-                          # tesseract baixa do CDN jsdelivr na 1ª execução e guarda em cache)
+pnpm run prepare-assets   # icons + local OCR models (optional in dev; without them
+                          # tesseract downloads from the jsdelivr CDN on first run and caches it)
 ```
 
-### Rodar em modo dev
+### Run in dev mode
 
 ```bash
-pnpm start              # normal (fica só na bandeja)
-pnpm dev                # com logs detalhados (--glyphgrab-debug)
-pnpm dev:nosandbox      # só se o sandbox do Chromium falhar no seu sistema
-pnpm run capture        # dispara captura na instância já aberta (single-instance)
-pnpm test               # testes seguros (não capturam tela nem tocam o clipboard)
+pnpm start              # normal (tray only)
+pnpm dev                # with detailed logs (--glyphgrab-debug)
+pnpm dev:nosandbox      # only if the Chromium sandbox fails on your system
+pnpm run capture        # trigger a capture in the running instance (single instance)
+pnpm test               # safe tests (no screen capture, no clipboard)
 ```
 
-### Atalho no Wayland
+### Shortcut on Wayland
 
-O app tenta registrar `Ctrl+Shift+X` (no Wayland, via portal `GlobalShortcuts`). Se o
-compositor não entregar o atalho, vincule um atalho do sistema ao comando com `--capture`:
-a instância que já está na bandeja recebe o evento e abre o recorte na hora.
+The app tries to register `Ctrl+Shift+X` (on Wayland, through the `GlobalShortcuts` portal). If
+the compositor does not deliver the shortcut, bind a system shortcut to the command with
+`--capture`: the instance already in the tray receives it and opens the selection right away.
 
-Comando: `glyphgrab --capture` (pacote instalado) — em dev, use
-`/caminho/glyphgrab/node_modules/.bin/electron /caminho/glyphgrab --capture`.
+Command: `glyphgrab --capture` (installed package) — in dev, use
+`/path/to/glyphgrab/node_modules/.bin/electron /path/to/glyphgrab --capture`.
 
-**Hyprland** — o portal GlobalShortcuts do Hyprland aceita o registro do Electron, mas nunca
-entrega a tecla; por isso o app nem tenta e, na primeira execução, se `Ctrl+Shift+X` estiver
-livre, uma notificação mostra a linha exata para colar na sua config (Lua ou clássica,
-detectada automaticamente). A config nunca é editada pelo app.
+**Hyprland** — Hyprland's GlobalShortcuts portal accepts Electron's registration but never
+delivers the key, so the app does not even try. On first run, if `Ctrl+Shift+X` is free, a
+notification shows the exact line to paste into your config (Lua or classic, detected
+automatically). The app never edits your config.
 
-Config em Lua (Hyprland 0.55+, ex.: dotfiles Caelestia em `~/.config/caelestia/hypr-user.lua`):
+Lua config (Hyprland 0.55+, e.g. Caelestia dotfiles at `~/.config/caelestia/hypr-user.lua`):
 
 ```lua
 hl.bind("CTRL + SHIFT + X", hl.dsp.exec_cmd("glyphgrab --capture"))
-hl.on("hyprland.start", function() hl.exec_cmd("glyphgrab") end)   -- iniciar com a sessão
+hl.on("hyprland.start", function() hl.exec_cmd("glyphgrab") end)   -- start with the session
 ```
 
-Config clássica (`~/.config/hypr/hyprland.conf`):
+Classic config (`~/.config/hypr/hyprland.conf`):
 
 ```ini
-exec-once = glyphgrab                              # Hyprland não lê ~/.config/autostart (a menos que use uwsm)
+exec-once = glyphgrab                              # Hyprland does not read ~/.config/autostart (unless you use uwsm)
 bind = CTRL SHIFT, X, exec, glyphgrab --capture
 ```
 
-Se a animação de abertura atrasar o overlay, desative animações para a janela de título
-`GlyphGrab Overlay` com uma window rule (a sintaxe muda entre versões do Hyprland — veja a wiki).
+If the opening animation delays the overlay, disable animations for the window titled
+`GlyphGrab Overlay` with a window rule (the syntax changes between Hyprland versions — see the wiki).
 
-**KDE Plasma:** Configurações do Sistema → Teclado → Atalhos → *Adicionar novo* → *Comando ou
-script* → `glyphgrab --capture` → defina `Ctrl+Shift+X`.
+**KDE Plasma:** System Settings → Keyboard → Shortcuts → *Add New* → *Command or Script* →
+`glyphgrab --capture` → set `Ctrl+Shift+X`.
 
-**GNOME:** Configurações → Teclado → Atalhos personalizados → comando `glyphgrab --capture`.
+**GNOME:** Settings → Keyboard → Custom Shortcuts → command `glyphgrab --capture`.
 
-### Gerar pacotes
+### Building packages
 
-O AppImage e o `.pacman` prontos também estão nos
-[Releases](https://github.com/igorgmnzmonte/glyphgrab/releases/latest). Para gerar localmente:
-
+The ready-made AppImage and `.pacman` are also on the
+[Releases](https://github.com/igorgmnzmonte/glyphgrab/releases/latest) page. To build locally:
 
 ```bash
-pnpm run dist:linux     # dist/GlyphGrab-1.0.0-x86_64.AppImage e dist/GlyphGrab-1.0.0-x64.pacman
-sudo pacman -U dist/GlyphGrab-1.0.0-x64.pacman      # instala em /opt/GlyphGrab + /usr/bin/glyphgrab
-# ou: chmod +x dist/GlyphGrab-*.AppImage && ./dist/GlyphGrab-*.AppImage
-pnpm run pack           # só a pasta dist/linux-unpacked, para testar rápido
+pnpm run dist:linux     # dist/GlyphGrab-<version>-x86_64.AppImage and dist/GlyphGrab-<version>-x64.pacman
+sudo pacman -U dist/GlyphGrab-*-x64.pacman      # installs to /opt/GlyphGrab + /usr/bin/glyphgrab
+# or: chmod +x dist/GlyphGrab-*.AppImage && ./dist/GlyphGrab-*.AppImage
+pnpm run pack           # just dist/linux-unpacked, for a quick test
 ```
 
-`pnpm run dist:win` também funciona no Linux (exige `wine`), mas consome bastante memória;
-prefira os executáveis gerados pelo GitHub Actions.
+`pnpm run dist:win` also works on Linux (requires `wine`), but it uses a lot of memory;
+prefer the executables built by GitHub Actions.
 
 ---
 
-## Referência
+## Reference
 
-### Variáveis e flags
+### Environment variables and flags
 
-| Variável / flag | Efeito |
+| Variable / flag | Effect |
 |---|---|
-| `--glyphgrab-debug` (ou `GLYPHGRAB_DEBUG=1`) | logs no terminal |
-| `--capture` | abre o recorte (na instância já aberta, se houver) |
-| `--ocr-file=imagem.png` | faz OCR de um arquivo, imprime o texto e sai (sem interface) |
-| `GLYPHGRAB_NO_GLOBAL_SHORTCUT=1` | não registra `Ctrl+Shift+X` (use o atalho do sistema) |
-| `GLYPHGRAB_CAPTURE_BACKEND=grim\|spectacle\|desktop` | força o método de captura |
-| `GLYPHGRAB_OCR_IDLE_MS=120000` | libera o OCR da memória após N ms sem uso (padrão 2 min; `0` = nunca) |
+| `--glyphgrab-debug` (or `GLYPHGRAB_DEBUG=1`) | logs to the terminal |
+| `--capture` | opens the selection (in the running instance, if any) |
+| `--ocr-file=image.png` | runs OCR on a file, prints the text and exits (no UI) |
+| `GLYPHGRAB_LANG=en\|pt` | forces the interface language (default: system language; English unless it is Portuguese) |
+| `GLYPHGRAB_NO_GLOBAL_SHORTCUT=1` | does not register `Ctrl+Shift+X` (use a system shortcut) |
+| `GLYPHGRAB_CAPTURE_BACKEND=grim\|spectacle\|desktop` | forces the capture method |
+| `GLYPHGRAB_OCR_IDLE_MS=120000` | frees the OCR engine from memory after N ms idle (default 2 min; `0` = never) |
 
-Os modelos `eng`/`por` vêm dentro do instalador (`resources/tessdata`), então o OCR funciona
-offline. A versão descompactada fica em cache em `%APPDATA%\GlyphGrab\tessdata-cache` (Windows)
-ou `~/.config/GlyphGrab/tessdata-cache` (Linux).
+The `eng`/`por` models ship inside the package (`resources/tessdata`), so OCR works offline.
+The unpacked copy is cached in `%APPDATA%\GlyphGrab\tessdata-cache` (Windows) or
+`~/.config/GlyphGrab/tessdata-cache` (Linux).
 
-### Como funciona por plataforma
+### How it works per platform
 
-| Ambiente | Captura | Monitor sob o cursor | Clipboard |
+| Environment | Capture | Monitor under the cursor | Clipboard |
 |---|---|---|---|
-| Windows 10/11 | `desktopCapturer` em px físicos, casado pela `display_id` | Electron | nativo |
-| X11 | `desktopCapturer` em px físicos | Electron | nativo (fallback `xclip`) |
-| Hyprland / Sway | `grim` (silencioso, resolução nativa) | `hyprctl cursorpos` / Electron | nativo + `wl-copy` |
-| KDE Wayland | `spectacle -b -m` | spectacle (monitor atual) | nativo + `wl-copy` |
-| GNOME Wayland | `desktopCapturer` (portal pode pedir confirmação) | Electron | nativo + `wl-copy` |
+| Windows 10/11 | `desktopCapturer` in physical px, matched by `display_id` | Electron | native |
+| X11 | `desktopCapturer` in physical px | Electron | native (`xclip` fallback) |
+| Hyprland / Sway | `grim` (silent, native resolution) | `hyprctl cursorpos` / Electron | native + `wl-copy` |
+| KDE Wayland | `spectacle -b -m` | spectacle (current monitor) | native + `wl-copy` |
+| GNOME Wayland | `desktopCapturer` (the portal may ask for confirmation) | Electron | native + `wl-copy` |
 
-No Wayland uma janela não escolhe a própria posição: o overlay abre em tela cheia no monitor
-em foco (no Hyprland/KDE, por padrão, o monitor sob o cursor). No Windows o overlay cobre
-exatamente o monitor e é reajustado depois de aparecer, porque o Windows reescala a janela ao
-mudar de monitor com outra escala.
+On Wayland a window cannot choose its own position: the overlay opens fullscreen on the focused
+monitor (on Hyprland/KDE, by default, the one under the cursor). On Windows the overlay covers
+exactly the monitor and is resized again after it appears, because Windows rescales the window
+when it moves to a monitor with a different scale.
 
-### Publicar uma versão
+### Publishing a release
 
-1. Atualize `"version"` no `package.json` (ex.: `1.1.0`) e faça commit.
-2. Crie e envie a tag correspondente:
+1. Bump `"version"` in `package.json` (e.g. `1.1.0`) and commit.
+2. Create and push the matching tag:
    ```bash
    git tag v1.1.0
    git push origin v1.1.0
    ```
-3. O GitHub Actions testa no Linux e no Windows, gera os 4 pacotes e publica o Release com
-   `SHA256SUMS.txt`. Se a tag não bater com a versão do `package.json`, a publicação é recusada.
+3. GitHub Actions tests on Linux and Windows, builds the 4 packages and publishes the Release
+   with `SHA256SUMS.txt`. If the tag does not match the `package.json` version, publishing is refused.
 
-### Estrutura do projeto
+### Project layout
 
 ```
 glyphgrab/
 ├── LICENSE                 # MIT
-├── package.json            # scripts + configuração do electron-builder
-├── pnpm-workspace.yaml     # aprovação de build scripts do pnpm
-├── main.js                 # processo principal: tray, atalho, captura, OCR, clipboard
-├── preload.js              # ponte contextBridge mínima (overlay <-> main)
-├── overlay.html            # janela de recorte (CSP restritiva)
+├── package.json            # scripts + electron-builder config
+├── pnpm-workspace.yaml     # pnpm build-script approvals
+├── main.js                 # main process: tray, shortcut, capture, OCR, clipboard
+├── preload.js              # minimal contextBridge (overlay <-> main)
+├── overlay.html            # selection window (strict CSP)
 ├── overlay.css
-├── overlay.js              # seleção, recorte nativo, pré-processamento
-├── lib/icon.js             # ícone desenhado em código (PNG e ICO gerados sem deps nativas)
-├── lib/platform.js         # monitores/DPI, autostart, caminhos, AppUserModelId (testável)
-├── lib/hyprland.js         # dica de bind do Hyprland (testável)
+├── overlay.js              # selection, native-resolution crop, preprocessing
+├── lib/icon.js             # icon drawn in code (PNG and ICO with no native deps)
+├── lib/platform.js         # monitors/DPI, autostart, paths, AppUserModelId (testable)
+├── lib/hyprland.js         # Hyprland bind hint (testable)
+├── lib/i18n.js             # interface strings in English and Portuguese
 ├── scripts/
-│   ├── gen-icon.js         # gera build/icon.png, build/icon.ico e assets/icon.png
-│   └── fetch-tessdata.js   # baixa eng/por .traineddata.gz para ./tessdata
-├── assets/icon.png         # (gerado) ícone da bandeja no Linux — há fallback em memória
-├── build/icon.png          # (gerado) ícone do pacote Linux
-├── build/icon.ico          # (gerado) ícone do Windows: 16/24/32/48/64 BMP + 256 PNG
-├── tessdata/               # modelos OCR embutidos no pacote
-├── .github/workflows/      # CI: testes em Linux e Windows + build dos .exe
+│   ├── gen-icon.js         # builds build/icon.png, build/icon.ico and assets/icon.png
+│   └── fetch-tessdata.js   # downloads eng/por .traineddata.gz into ./tessdata
+├── assets/icon.png         # (generated) Linux tray icon — there is an in-memory fallback
+├── build/icon.png          # (generated) Linux package icon
+├── build/icon.ico          # (generated) Windows icon: 16/24/32/48/64 BMP + 256 PNG
+├── tessdata/               # OCR models bundled with the package
+├── site/                   # project website (GitHub Pages)
+├── .github/workflows/      # CI: tests, packages, Release and website deploy
 └── test/
-    ├── run-tests.js        # pnpm test (suítes unitárias + Electron offscreen)
-    ├── platform.test.js    # multi-monitor, DPI, autostart, caminhos Windows
-    ├── icon.test.js        # PNG e ICO
+    ├── run-tests.js        # pnpm test (unit suites + offscreen Electron)
+    ├── platform.test.js    # multi-monitor, DPI, autostart, Windows paths
+    ├── icon.test.js        # PNG and ICO
     ├── hyprland.test.js
-    ├── overlay-harness.js  # overlay em janela offscreen com captura falsa
-    └── fixtures/           # imagens sintéticas de teste
+    ├── i18n.test.js        # language selection and catalog parity
+    ├── overlay-harness.js  # overlay in an offscreen window with a fake capture
+    └── fixtures/           # synthetic test images
 ```
 
-### Segurança
+### Security
 
-- Renderer com `contextIsolation`, `sandbox`, sem `nodeIntegration`; preload expõe 5 funções.
-- CSP sem rede e sem scripts inline; navegação, `window.open` e `<webview>` bloqueados;
-  todas as permissões web negadas.
-- IPC aceito apenas da janela de overlay ativa (caminho de `overlay.html` conferido);
-  o recorte é validado (tipo, tamanho máx. 64 MB, assinatura PNG).
-- Comandos externos via `execFile`/`spawn` sem shell; nome do monitor validado antes de ir ao `grim`.
-- A captura fica só em memória (o spectacle usa um diretório temporário apagado em seguida).
-- "Iniciar com o Sistema" mexe só na inicialização do usuário atual: no Windows, a chave
-  `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`; no Linux,
-  `~/.config/autostart/glyphgrab.desktop` (o Electron não implementa `setLoginItemSettings` no Linux).
+- Renderer with `contextIsolation`, `sandbox`, no `nodeIntegration`; the preload exposes 5 functions.
+- CSP with no network and no inline scripts; navigation, `window.open` and `<webview>` are
+  blocked; every web permission is denied.
+- IPC is only accepted from the active overlay window (the `overlay.html` path is checked);
+  the crop is validated (type, 64 MB max size, PNG signature).
+- External commands run through `execFile`/`spawn` without a shell; the monitor name is
+  validated before it reaches `grim`.
+- The capture stays in memory (spectacle uses a temporary directory that is deleted right after).
+- "Launch at Startup" only touches the current user's startup: on Windows, the
+  `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` key; on Linux,
+  `~/.config/autostart/glyphgrab.desktop` (Electron does not implement `setLoginItemSettings` on Linux).
