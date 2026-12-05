@@ -85,10 +85,25 @@ O app tenta registrar `Ctrl+Shift+X` (no Wayland, via portal `GlobalShortcuts`).
 compositor não entregar o atalho, vincule um atalho do sistema ao comando com `--capture`:
 a instância que já está na bandeja recebe o evento e abre o recorte na hora.
 
+No **Hyprland** o app nem tenta o portal (ele aceita o registro, mas nunca entrega a tecla).
+Na primeira execução, se `Ctrl+Shift+X` estiver livre, uma notificação mostra a linha exata
+para colar na sua config (Lua ou clássica, detectada automaticamente). A config nunca é
+editada pelo app.
+
 Comando: `glyphgrab --capture` (pacote instalado) — em dev, use
 `/caminho/glyphgrab/node_modules/.bin/electron /caminho/glyphgrab --capture`.
 
-**Hyprland** (`~/.config/hypr/hyprland.conf`):
+**Hyprland** — o portal GlobalShortcuts do Hyprland não recebe o atalho registrado pelo Electron,
+então crie o bind no próprio Hyprland.
+
+Config em Lua (Hyprland 0.55+, ex.: dotfiles Caelestia em `~/.config/caelestia/hypr-user.lua`):
+
+```lua
+hl.bind("CTRL + SHIFT + X", hl.dsp.exec_cmd("glyphgrab --capture"))
+hl.on("hyprland.start", function() hl.exec_cmd("glyphgrab") end)   -- iniciar com a sessão
+```
+
+Config clássica (`~/.config/hypr/hyprland.conf`):
 
 ```ini
 exec-once = glyphgrab                              # Hyprland não lê ~/.config/autostart (a menos que use uwsm)

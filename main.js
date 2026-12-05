@@ -28,6 +28,7 @@ const path = require('path');
 const { execFile, spawn } = require('child_process');
 const { fileURLToPath } = require('url');
 const { renderIconPNG } = require('./lib/icon');
+const hyprland = require('./lib/hyprland');
 
 // ---------------------------------------------------------------------------
 // Constantes e detecção de ambiente
@@ -331,9 +332,76 @@ function createTray() {
 // Atalho global
 // ---------------------------------------------------------------------------
 
+// Estado persistente mínimo (ex.: dicas já exibidas) em ~/.config/GlyphGrab/state.json.
+function stateFile() {
+  return path.join(app.getPath('userData'), 'state.json');
+}
+
+function readState() {
+  try {
+    const data = JSON.parse(fs.readFileSync(stateFile(), 'utf8'));
+    return data && typeof data === 'object' ? data : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeState(patch) {
+  try {
+    fs.mkdirSync(path.dirname(stateFile()), { recursive: true });
+    fs.writeFileSync(stateFile(), JSON.stringify({ ...readState(), ...patch }, null, 2));
+  } catch (err) {
+    warn('falha ao salvar estado:', err.message);
+  }
+}
+
+/** Comando que um atalho do sistema deve executar para disparar a captura. */
+function captureCommand() {
+  const q = (p) => (/^[\w./+@:,-]+$/.test(p) ? p : `"${p.replace(/(["`$\\])/g, '\\$1')}"`);
+  if (process.env.APPIMAGE) return `${q(process.env.APPIMAGE)} --capture`;
+  if (app.isPackaged) return which('glyphgrab') ? 'glyphgrab --capture' : `${q(process.execPath)} --capture`;
+  return `${q(process.execPath)} ${q(app.getAppPath())} --capture`;
+}
+
+/**
+ * Hyprland: o portal GlobalShortcuts não entrega o atalho registrado pelo Electron
+ * (register() retorna true, mas a tecla nunca dispara). Em vez de fingir que funcionou,
+ * orientamos o usuário a criar o bind no próprio Hyprland — uma única vez, e só se
+ * Ctrl+Shift+X ainda não estiver ocupado. A config do usuário nunca é editada.
+ */
+async function maybeShowHyprlandHint() {
+  const { kind, file } = hyprland.detectConfig(os.homedir());
+  const line = hyprland.bindLine(kind, captureCommand());
+
+  if (which('hyprctl')) {
+    try {
+      const binds = await run('hyprctl', ['binds', '-j'], { timeout: 2000 });
+      if (hyprland.hasCtrlShiftXBind(binds)) {
+        log('Hyprland: já existe um bind em Ctrl+Shift+X; nenhuma dica necessária');
+        return;
+      }
+    } catch (err) {
+      log('hyprctl binds falhou:', err.message);
+    }
+  }
+
+  // Sempre útil no terminal; a notificação aparece só na primeira vez.
+  warn(`Hyprland: o atalho global do Electron não funciona aqui. Adicione em ${file}:\n  ${line}`);
+  if (readState().hyprlandHintShown) return;
+
+  const shortFile = file.replace(os.homedir(), '~');
+  notify(`Configure o atalho ${SHORTCUT_LABEL} no Hyprland`, `Adicione em ${shortFile}:\n${line}`);
+  writeState({ hyprlandHintShown: true });
+}
+
 function registerShortcut() {
   if (process.env.GLYPHGRAB_NO_GLOBAL_SHORTCUT === '1') {
     log('atalho global desativado por GLYPHGRAB_NO_GLOBAL_SHORTCUT=1');
+    return;
+  }
+  if (IS_HYPRLAND) {
+    log('Hyprland detectado: atalho via portal não é registrado (o compositor não o entrega)');
+    maybeShowHyprlandHint().catch((err) => warn('falha ao preparar dica do Hyprland:', err.message));
     return;
   }
   try {
