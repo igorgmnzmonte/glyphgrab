@@ -16,7 +16,7 @@ const EXPECT = ['Configuração do servidor: ação concluída', 'sudo systemctl
 
 const cases = [
   { name: 'OCR direto (main.js --ocr-file, tema escuro)', args: ['.', `--ocr-file=${fx('terminal-dark.png')}`], expect: EXPECT },
-  { name: 'Overlay: arrastar + recortar + pré-processar', args: ['test/overlay-harness.js', `--fixture=${fx('screen.png')}`, '--scenario=drag'], expect: ['ipc-uint8 true', 'RESULT submit', ...EXPECT] },
+  { name: 'Overlay: arrastar + recortar + pré-processar', args: ['test/overlay-harness.js', `--fixture=${fx('screen.png')}`, '--scenario=drag'], expect: ['hint: Arraste para selecionar o texto · Esc ou botão direito para cancelar', 'ipc-uint8 true', 'RESULT submit', ...EXPECT] },
   { name: 'Overlay: HiDPI 150%', args: ['test/overlay-harness.js', `--fixture=${fx('screen.png')}`, '--scenario=drag', '--scale=1.5', '--rect=590,390,1230,515'], expect: ['RESULT submit', ...EXPECT] },
   { name: 'Overlay: seleção < 10x10 cancela', args: ['test/overlay-harness.js', `--fixture=${fx('screen.png')}`, '--scenario=tiny'], expect: ['RESULT cancel'] },
   { name: 'Overlay: ESC cancela', args: ['test/overlay-harness.js', `--fixture=${fx('screen.png')}`, '--scenario=esc'], expect: ['RESULT cancel'] },
@@ -25,8 +25,8 @@ const cases = [
 
 let failed = 0;
 
-// 1) Suítes unitárias em Node puro (rápidas, multiplataforma): plataforma/Windows, ícones, Hyprland.
-for (const file of ['platform.test.js', 'icon.test.js', 'hyprland.test.js']) {
+// 1) Suítes unitárias em Node puro (rápidas, multiplataforma): plataforma/Windows, ícones, Hyprland, i18n.
+for (const file of ['platform.test.js', 'icon.test.js', 'hyprland.test.js', 'i18n.test.js']) {
   const r = spawnSync(process.execPath, [path.join(__dirname, file)], { cwd: root, encoding: 'utf8', timeout: 60000 });
   process.stdout.write(r.stdout || '');
   if (r.status !== 0) {

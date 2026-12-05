@@ -2,7 +2,7 @@
   "name": "glyphgrab",
   "productName": "GlyphGrab",
   "version": "1.0.0",
-  "description": "Extrai texto de qualquer área da tela (Guacamole, VMs, terminais) via OCR e copia para a área de transferência.",
+  "description": "Grab text from any area of the screen (Guacamole, VMs, terminals) with offline OCR and copy it to the clipboard.",
   "main": "main.js",
   "desktopName": "glyphgrab.desktop",
   "license": "MIT",
@@ -25,7 +25,7 @@
     "icon": "node scripts/gen-icon.js",
     "fetch-tessdata": "node scripts/fetch-tessdata.js",
     "test": "node test/run-tests.js",
-    "check": "node --check main.js && node --check preload.js && node --check overlay.js && node --check lib/icon.js && node --check lib/hyprland.js && node --check lib/platform.js",
+    "check": "node --check main.js && node --check preload.js && node --check overlay.js && node --check lib/icon.js && node --check lib/hyprland.js && node --check lib/platform.js && node --check lib/i18n.js",
     "prepare-assets": "node scripts/gen-icon.js && node scripts/fetch-tessdata.js",
     "pack": "pnpm run prepare-assets && electron-builder --linux dir",
     "dist:linux": "pnpm run prepare-assets && electron-builder --linux AppImage pacman",
@@ -76,7 +76,7 @@
       "category": "Utility",
       "syncDesktopName": true,
       "icon": "build/icon.png",
-      "synopsis": "OCR de áreas da tela para a área de transferência",
+      "synopsis": "Screen-area OCR to the clipboard",
       "executableArgs": [
         "--ozone-platform-hint=auto",
         "--enable-features=WaylandWindowDecorations,GlobalShortcutsPortal"
@@ -84,8 +84,10 @@
       "desktop": {
         "entry": {
           "Name": "GlyphGrab",
-          "Comment": "Extrair texto da tela (OCR) para a área de transferência",
-          "Keywords": "ocr;texto;captura;screenshot;clipboard;"
+          "Comment": "Grab text from the screen (OCR) to the clipboard",
+          "Comment[pt_BR]": "Extrair texto da tela (OCR) para a área de transferência",
+          "Keywords": "ocr;text;capture;screenshot;clipboard;",
+          "Keywords[pt_BR]": "ocr;texto;captura;screenshot;clipboard;"
         }
       }
     },
@@ -129,7 +131,12 @@
       "shortcutName": "GlyphGrab",
       "uninstallDisplayName": "GlyphGrab",
       "deleteAppDataOnUninstall": false,
-      "runAfterFinish": true
+      "runAfterFinish": true,
+      "installerLanguages": [
+        "en_US",
+        "pt_BR"
+      ],
+      "multiLanguageInstaller": true
     },
     "portable": {
       "artifactName": "${productName}-${version}-portable-${arch}.${ext}"

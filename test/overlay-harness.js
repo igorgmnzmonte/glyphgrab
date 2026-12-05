@@ -54,7 +54,9 @@ app.whenReady().then(() => {
 
   const timer = setTimeout(() => finish(1, 'RESULT timeout'), 30000);
 
-  ipcMain.handle('overlay:get-capture', () => ({ png, scaleFactor: scale, width, height }));
+  // Textos em português, como o main enviaria num sistema pt-BR: a dica deve ser trocada.
+  const strings = { select: 'Arraste para selecionar o texto', cancel: 'ou botão direito para cancelar' };
+  ipcMain.handle('overlay:get-capture', () => ({ png, scaleFactor: scale, width, height, strings }));
   ipcMain.on('overlay:hide', () => console.log('event hide'));
   ipcMain.on('overlay:cancel', () => {
     clearTimeout(timer);
@@ -80,6 +82,8 @@ app.whenReady().then(() => {
     const wc = win.webContents;
     const metrics = await wc.executeJavaScript('({w: innerWidth, h: innerHeight})');
     console.log(`event ready (viewport ${metrics.w}x${metrics.h})`);
+    const hint = await wc.executeJavaScript('document.getElementById("hint").textContent');
+    console.log(`hint: ${hint}`);
     // Fixture em px da imagem; eventos em px CSS da janela real. Usar o viewport medido (e não
     // 1280/scale) mantém o teste correto quando o SO encolhe a janela para caber na tela
     // (ex.: runner Windows do CI com tela de 1024x768).

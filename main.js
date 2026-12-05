@@ -30,6 +30,7 @@ const { fileURLToPath } = require('url');
 const { renderIconPNG } = require('./lib/icon');
 const hyprland = require('./lib/hyprland');
 const platform = require('./lib/platform');
+const i18n = require('./lib/i18n');
 
 // ---------------------------------------------------------------------------
 // Constantes e detecção de ambiente
@@ -161,7 +162,7 @@ function pipeTo(cmd, args, text, timeout = 4000) {
     child.on('exit', (code) => {
       clearTimeout(timer);
       if (code === 0) resolve();
-      else reject(new Error(`${cmd} saiu com código ${code}`));
+      else reject(new Error(`${cmd}: exit code ${code}`));
     });
     child.stdin.on('error', () => {});
     child.stdin.end(text, 'utf8');
@@ -202,6 +203,25 @@ function loadAppIcon() {
   const img = nativeImage.createFromBuffer(renderIconPNG(32), { scaleFactor: 1 });
   img.addRepresentation({ scaleFactor: 2, buffer: renderIconPNG(64) });
   return img;
+}
+
+let translate = null;
+
+/** Texto traduzido para o idioma do sistema (inglês por padrão; GLYPHGRAB_LANG força). */
+function t(key, vars) {
+  if (!translate) {
+    let preferred = [];
+    try {
+      preferred = app.getPreferredSystemLanguages();
+    } catch {
+      /* versões/plataformas sem a API */
+    }
+    if (!preferred || !preferred.length) preferred = [app.getLocale()];
+    const lang = i18n.resolveLanguage(preferred, process.env.GLYPHGRAB_LANG);
+    log('idioma da interface:', lang, preferred);
+    translate = i18n.createTranslator(lang);
+  }
+  return translate(key, vars);
 }
 
 function notify(title, body = '') {
@@ -278,7 +298,8 @@ function setAutostart(enabled) {
           '[Desktop Entry]',
           'Type=Application',
           `Name=${APP_NAME}`,
-          'Comment=OCR de áreas da tela para a área de transferência',
+          'Comment=Screen-area OCR to the clipboard',
+          'Comment[pt_BR]=OCR de áreas da tela para a área de transferência',
           `Exec=${autostartExecLine()}`,
           'Terminal=false',
           'X-GNOME-Autostart-enabled=true',
@@ -295,7 +316,7 @@ function setAutostart(enabled) {
     }
   } catch (err) {
     warn('falha ao alterar início automático:', err.message);
-    notify(APP_NAME, `Não foi possível alterar o início automático: ${err.message}`);
+    notify(APP_NAME, t('notify.autostartFailed', { error: err.message }));
   }
   refreshTrayMenu();
 }
@@ -311,21 +332,21 @@ function escapeMenuLabel(text) {
 
 function buildTrayMenu() {
   const lastLabel = lastText
-    ? `Copiar Último Texto: "${escapeMenuLabel(oneLine(lastText, 32))}"`
-    : 'Copiar Último Texto (vazio)';
+    ? t('tray.copyLast', { text: escapeMenuLabel(oneLine(lastText, 32)) })
+    : t('tray.copyLastEmpty');
 
   return Menu.buildFromTemplate([
-    { label: `Capturar Texto (${SHORTCUT_LABEL})`, click: () => triggerCapture('tray') },
+    { label: t('tray.capture', { shortcut: SHORTCUT_LABEL }), click: () => triggerCapture('tray') },
     {
       label: lastLabel,
       enabled: Boolean(lastText),
       click: async () => {
         try {
           const method = await copyToClipboard(lastText);
-          notify('Texto copiado!', oneLine(lastText, 80));
+          notify(t('notify.copied'), oneLine(lastText, 80));
           log('cópia repetida via', method);
         } catch (err) {
-          notify(APP_NAME, `Falha ao copiar: ${err.message}`);
+          notify(APP_NAME, t('notify.copyFailed', { error: err.message }));
         }
       },
     },
@@ -333,14 +354,16 @@ function buildTrayMenu() {
     (() => {
       const support = getAutostartSupport();
       return {
-        label: support.available ? 'Iniciar com o Sistema' : `Iniciar com o Sistema (${support.reason})`,
+        label: support.available
+          ? t('tray.autostart')
+          : t('tray.autostartUnavailable', { reason: t(`autostart.reason.${support.reason}`) }),
         type: 'checkbox',
         enabled: support.available,
         checked: isAutostartEnabled(),
         click: (item) => setAutostart(item.checked),
       };
     })(),
-    { label: 'Sair', click: () => app.quit() },
+    { label: t('tray.quit'), click: () => app.quit() },
   ]);
 }
 
@@ -424,7 +447,7 @@ async function maybeShowHyprlandHint() {
   if (readState().hyprlandHintShown) return;
 
   const shortFile = file.replace(os.homedir(), '~');
-  notify(`Configure o atalho ${SHORTCUT_LABEL} no Hyprland`, `Adicione em ${shortFile}:\n${line}`);
+  notify(t('notify.hyprlandTitle', { shortcut: SHORTCUT_LABEL }), t('notify.hyprlandBody', { file: shortFile, line }));
   writeState({ hyprlandHintShown: true });
 }
 
@@ -447,11 +470,7 @@ function registerShortcut() {
 
   if (!shortcutRegistered) {
     warn(`atalho ${SHORTCUT} indisponível (sessão: ${SESSION_TYPE || 'desconhecida'}).`);
-    notify(
-      `${APP_NAME} está na bandeja`,
-      `O atalho ${SHORTCUT_LABEL} não pôde ser registrado. Use o menu da bandeja ou crie ` +
-        'um atalho no sistema para o comando "glyphgrab --capture".',
-    );
+    notify(t('notify.inTray', { app: APP_NAME }), t('notify.shortcutFailed', { shortcut: SHORTCUT_LABEL }));
   } else {
     log(`atalho ${SHORTCUT} registrado`, IS_WAYLAND ? '(via GlobalShortcuts portal, se disponível)' : '');
   }
@@ -494,12 +513,12 @@ function isPng(buf) {
 }
 
 async function captureWithGrim(display, cursor) {
-  if (!which('grim')) throw new Error('grim não instalado');
+  if (!which('grim')) throw new Error(t('error.grimMissing'));
   let args;
   if (IS_HYPRLAND && which('hyprctl')) {
     const mon = await getHyprlandMonitorAt(cursor);
     if (!mon || typeof mon.name !== 'string' || !/^[\w.\-:]+$/.test(mon.name)) {
-      throw new Error('monitor do Hyprland não identificado');
+      throw new Error(t('error.hyprlandMonitor'));
     }
     args = ['-t', 'png', '-l', '1', '-o', mon.name, '-'];
   } else {
@@ -507,19 +526,19 @@ async function captureWithGrim(display, cursor) {
     args = ['-t', 'png', '-l', '1', '-s', String(display.scaleFactor), '-g', `${x},${y} ${width}x${height}`, '-'];
   }
   const png = await run('grim', args, { timeout: 8000, encoding: 'buffer' });
-  if (!isPng(png)) throw new Error('grim retornou dados inválidos');
+  if (!isPng(png)) throw new Error(t('error.grimInvalid'));
   return png;
 }
 
 async function captureWithSpectacle() {
-  if (!which('spectacle')) throw new Error('spectacle não instalado');
+  if (!which('spectacle')) throw new Error(t('error.spectacleMissing'));
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'glyphgrab-'));
   const file = path.join(dir, 'shot.png');
   try {
     // -b background, -n sem notificação, -m monitor atual (sob o cursor), -o saída
     await run('spectacle', ['-b', '-n', '-m', '-o', file], { timeout: 10000 });
     const png = fs.readFileSync(file);
-    if (!isPng(png)) throw new Error('spectacle retornou dados inválidos');
+    if (!isPng(png)) throw new Error(t('error.spectacleInvalid'));
     return png;
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
@@ -530,7 +549,7 @@ async function captureWithDesktopCapturer(display) {
   // thumbnailSize em pixels FÍSICOS do monitor alvo => imagem nítida em 125%/150%/175%.
   const thumbnailSize = platform.physicalSize(display);
   const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize });
-  if (!sources.length) throw new Error('desktopCapturer não retornou telas');
+  if (!sources.length) throw new Error(t('error.noScreens'));
 
   // Vários monitores com resoluções/escalas diferentes: casa pela display_id
   // (Windows/X11) e só recorre a heurísticas quando ela não vem (Wayland).
@@ -540,7 +559,7 @@ async function captureWithDesktopCapturer(display) {
     screen.getAllDisplays(),
   );
   const source = picked ? picked.source.ref : null;
-  if (!source || source.thumbnail.isEmpty()) throw new Error('captura vazia (permissão negada?)');
+  if (!source || source.thumbnail.isEmpty()) throw new Error(t('error.emptyCapture'));
 
   const got = source.thumbnail.getSize();
   log(`desktopCapturer: fonte "${source.name}" via ${picked.method}, ${got.width}x${got.height}`,
@@ -611,7 +630,7 @@ async function triggerCapture(source) {
   } catch (err) {
     capturing = false;
     warn('falha na captura:', err.message);
-    notify('Falha na captura de tela', oneLine(err.message, 160));
+    notify(t('notify.captureFailed'), oneLine(err.message, 160));
   }
 }
 
@@ -685,7 +704,7 @@ function openOverlay(display, png) {
     if (overlayWin === win && !win.isVisible()) {
       warn('overlay não ficou pronto a tempo; cancelando');
       closeOverlay();
-      notify('Falha na captura de tela', 'A janela de recorte não carregou a tempo.');
+      notify(t('notify.captureFailed'), t('notify.overlayTimeout'));
     }
   }, OVERLAY_READY_TIMEOUT_MS);
 
@@ -781,7 +800,13 @@ function registerIpc() {
   ipcMain.handle('overlay:get-capture', (event) => {
     if (!fromOverlay(event) || !pendingCapture) throw new Error('não autorizado');
     const { png, display } = pendingCapture;
-    return { png, scaleFactor: display.scaleFactor, width: display.bounds.width, height: display.bounds.height };
+    return {
+      png,
+      scaleFactor: display.scaleFactor,
+      width: display.bounds.width,
+      height: display.bounds.height,
+      strings: { select: t('overlay.select'), cancel: t('overlay.cancel') },
+    };
   });
 
   ipcMain.on('overlay:ready', (event) => {
@@ -936,23 +961,23 @@ async function recognize(png) {
 }
 
 async function processCrop(png) {
-  setTrayStatus('reconhecendo texto…');
+  setTrayStatus(t('tray.recognizing'));
   const started = Date.now();
   try {
     const text = await recognize(png);
     log(`OCR em ${Date.now() - started} ms: ${text.length} caracteres`);
     if (!text.trim()) {
-      notify('Nenhum texto identificado na área selecionada.');
+      notify(t('notify.noText'));
       return;
     }
     const method = await copyToClipboard(text);
     log('texto copiado via', method);
     lastText = text;
     refreshTrayMenu();
-    notify('Texto copiado!', oneLine(text, 80));
+    notify(t('notify.copied'), oneLine(text, 80));
   } catch (err) {
     warn('falha no OCR/cópia:', err.message);
-    notify('Nenhum texto identificado na área selecionada.', oneLine(`Erro: ${err.message}`, 160));
+    notify(t('notify.noText'), oneLine(t('notify.errorDetail', { error: err.message }), 160));
   } finally {
     setTrayStatus('');
   }
@@ -988,7 +1013,7 @@ async function copyToClipboard(text) {
       return 'xclip';
     }
   }
-  if (!nativeOk) throw new Error('não foi possível gravar na área de transferência');
+  if (!nativeOk) throw new Error(t('error.clipboard'));
   return 'electron';
 }
 
@@ -1048,7 +1073,7 @@ if (ocrFileArg) {
     if (hasFlag(argv, '--capture') || (additionalData && additionalData.capture === true)) {
       triggerCapture('cli');
     } else {
-      notify(APP_NAME, `Já está em execução na bandeja. Use ${SHORTCUT_LABEL} ou "glyphgrab --capture".`);
+      notify(APP_NAME, t('notify.alreadyRunning', { shortcut: SHORTCUT_LABEL }));
     }
   });
 

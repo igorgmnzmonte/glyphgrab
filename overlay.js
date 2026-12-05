@@ -188,9 +188,19 @@
 
   // ------------------------------------------------------------------ init
 
+  /** Dica no idioma do sistema (o main envia os textos; o HTML traz o inglês como padrão). */
+  function applyStrings(strings) {
+    if (!strings || typeof strings.select !== 'string' || typeof strings.cancel !== 'string') return;
+    const hint = document.getElementById('hint');
+    const kbd = document.createElement('kbd');
+    kbd.textContent = 'Esc';
+    hint.replaceChildren(`${strings.select} \u00b7 `, kbd, ` ${strings.cancel}`);
+  }
+
   async function init() {
     try {
       const capture = await api.getCapture();
+      applyStrings(capture.strings);
       const url = URL.createObjectURL(new Blob([capture.png], { type: 'image/png' }));
       shot.src = url;
       await shot.decode();
