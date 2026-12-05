@@ -42,6 +42,7 @@ app.whenReady().then(() => {
     width,
     height,
     show: false,
+    enableLargerThanScreen: true,
     webPreferences: {
       preload: path.join(root, 'preload.js'),
       contextIsolation: true,
@@ -79,7 +80,13 @@ app.whenReady().then(() => {
     const wc = win.webContents;
     const metrics = await wc.executeJavaScript('({w: innerWidth, h: innerHeight})');
     console.log(`event ready (viewport ${metrics.w}x${metrics.h})`);
-    const s = (v) => Math.round(v / scale); // fixture está em px físicos; eventos em px lógicos
+    // Fixture em px da imagem; eventos em px CSS da janela real. Usar o viewport medido (e não
+    // 1280/scale) mantém o teste correto quando o SO encolhe a janela para caber na tela
+    // (ex.: runner Windows do CI com tela de 1024x768).
+    const imgW = png.readUInt32BE(16);
+    const imgH = png.readUInt32BE(20);
+    const sx = (v) => Math.round((v * metrics.w) / imgW);
+    const sy = (v) => Math.round((v * metrics.h) / imgH);
     await wait(50);
     if (scenario === 'esc') {
       wc.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
@@ -91,17 +98,17 @@ app.whenReady().then(() => {
       return;
     }
     const end = scenario === 'tiny' ? [x0 + 5, y0 + 4] : [x1, y1];
-    wc.sendInputEvent({ type: 'mouseDown', x: s(x0), y: s(y0), button: 'left', clickCount: 1 });
+    wc.sendInputEvent({ type: 'mouseDown', x: sx(x0), y: sy(y0), button: 'left', clickCount: 1 });
     for (let i = 1; i <= 10; i++) {
       await wait(10);
-      const mx = s(x0 + ((end[0] - x0) * i) / 10);
-      const my = s(y0 + ((end[1] - y0) * i) / 10);
+      const mx = sx(x0 + ((end[0] - x0) * i) / 10);
+      const my = sy(y0 + ((end[1] - y0) * i) / 10);
       wc.sendInputEvent({ type: 'mouseMove', x: mx, y: my, button: 'left', modifiers: ['leftButtonDown'] });
     }
     await wait(30);
     const badge = await wc.executeJavaScript('document.getElementById("badge").textContent');
     console.log(`badge: ${badge}`);
-    wc.sendInputEvent({ type: 'mouseUp', x: s(end[0]), y: s(end[1]), button: 'left', clickCount: 1 });
+    wc.sendInputEvent({ type: 'mouseUp', x: sx(end[0]), y: sy(end[1]), button: 'left', clickCount: 1 });
   });
 
   win.loadFile(path.join(root, 'overlay.html'));
