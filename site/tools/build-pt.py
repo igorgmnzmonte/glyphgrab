@@ -45,7 +45,7 @@ T = [
     ('Download GlyphGrab', 'Baixar o GlyphGrab', None),
 
     # hero
-    ('Version 1.0.0 for Windows and Linux', 'Versão 1.0.0 para Windows e Linux'),
+    ('Version 1.0.1 for Windows and Linux', 'Versão 1.0.1 para Windows e Linux'),
     ('<h1 id="hero-h">Screen OCR for remote desktops and VMs</h1>',
      '<h1 id="hero-h">OCR de tela para áreas de trabalho remotas e VMs</h1>'),
     ('<p class="hero__lead">Press <kbd>Ctrl+Shift+X</kbd>, drag over text in a Guacamole tab, a VM console or a terminal, and paste it anywhere. The OCR runs on your machine.</p>',
@@ -100,8 +100,8 @@ T = [
     ('<li><b>Account</b><span>None. No sign-in, no telemetry</span></li>', '<li><b>Conta</b><span>Nenhuma. Sem login, sem telemetria</span></li>'),
 
     # download
-    ('Downloads for Windows and Linux. <span class="muted">Version <span data-version>1.0.0</span>, x64.</span>',
-     'Downloads para Windows e Linux. <span class="muted">Versão <span data-version>1.0.0</span>, x64.</span>'),
+    ('Downloads for Windows and Linux. <span class="muted">Version <span data-version>1.0.1</span>, x64.</span>',
+     'Downloads para Windows e Linux. <span class="muted">Versão <span data-version>1.0.1</span>, x64.</span>'),
     ('aria-label="Platform"', 'aria-label="Plataforma"'),
     ('>Shortcut</button>', '>Atalho</button>'),
     ('<p>The installer sets GlyphGrab up for your user, without administrator rights. The portable <code>.exe</code> runs from any folder or USB drive.</p>',
@@ -151,8 +151,8 @@ T = [
 
     # close and footer
     ('<h2 id="close-h">Grab the text from your next remote session</h2>', '<h2 id="close-h">Pegue o texto da sua próxima sessão remota</h2>'),
-    ('<p>Free and MIT-licensed. Version <span data-version>1.0.0</span> for Windows 10, Windows 11 and Linux.</p>',
-     '<p>Gratuito e com licença MIT. Versão <span data-version>1.0.0</span> para Windows 10, Windows 11 e Linux.</p>'),
+    ('<p>Free and MIT-licensed. Version <span data-version>1.0.1</span> for Windows 10, Windows 11 and Linux.</p>',
+     '<p>Gratuito e com licença MIT. Versão <span data-version>1.0.1</span> para Windows 10, Windows 11 e Linux.</p>'),
     ('<p class="footer__lede">A tray app that turns any text on your screen into text on your clipboard.</p>',
      '<p class="footer__lede">Um app de bandeja que transforma qualquer texto da tela em texto na área de transferência.</p>'),
     ('<h3>Product</h3>', '<h3>Produto</h3>'),

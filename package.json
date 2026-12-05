@@ -1,7 +1,7 @@
 {
   "name": "glyphgrab",
   "productName": "GlyphGrab",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Grab text from any area of the screen (Guacamole, VMs, terminals) with offline OCR and copy it to the clipboard.",
   "main": "main.js",
   "desktopName": "glyphgrab.desktop",
