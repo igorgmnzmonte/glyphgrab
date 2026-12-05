@@ -19,17 +19,18 @@
   "private": true,
   "scripts": {
     "start": "electron . --ozone-platform-hint=auto --enable-features=WaylandWindowDecorations,GlobalShortcutsPortal",
-    "dev": "GLYPHGRAB_DEBUG=1 electron . --ozone-platform-hint=auto --enable-features=WaylandWindowDecorations,GlobalShortcutsPortal --enable-logging",
-    "dev:nosandbox": "GLYPHGRAB_DEBUG=1 electron . --no-sandbox --ozone-platform-hint=auto --enable-features=WaylandWindowDecorations,GlobalShortcutsPortal --enable-logging",
+    "dev": "electron . --glyphgrab-debug --ozone-platform-hint=auto --enable-features=WaylandWindowDecorations,GlobalShortcutsPortal --enable-logging",
+    "dev:nosandbox": "electron . --glyphgrab-debug --no-sandbox --ozone-platform-hint=auto --enable-features=WaylandWindowDecorations,GlobalShortcutsPortal --enable-logging",
     "capture": "electron . --capture --ozone-platform-hint=auto --enable-features=WaylandWindowDecorations,GlobalShortcutsPortal",
     "icon": "node scripts/gen-icon.js",
     "fetch-tessdata": "node scripts/fetch-tessdata.js",
-    "test": "node test/hyprland.test.js && node test/run-tests.js",
-    "check": "node --check main.js && node --check preload.js && node --check overlay.js && node --check lib/icon.js && node --check lib/hyprland.js",
+    "test": "node test/run-tests.js",
+    "check": "node --check main.js && node --check preload.js && node --check overlay.js && node --check lib/icon.js && node --check lib/hyprland.js && node --check lib/platform.js",
     "prepare-assets": "node scripts/gen-icon.js && node scripts/fetch-tessdata.js",
     "pack": "pnpm run prepare-assets && electron-builder --linux dir",
     "dist:linux": "pnpm run prepare-assets && electron-builder --linux AppImage pacman",
-    "dist:win": "pnpm run prepare-assets && electron-builder --win nsis --x64"
+    "pack:win": "pnpm run prepare-assets && electron-builder --win dir --x64",
+    "dist:win": "pnpm run prepare-assets && electron-builder --win"
   },
   "dependencies": {
     "tesseract.js": "^7.0.0"
@@ -100,17 +101,38 @@
     },
     "win": {
       "target": [
-        "nsis"
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
       ],
-      "icon": "build/icon.png"
+      "icon": "build/icon.ico"
     },
     "nsis": {
+      "artifactName": "${productName}-Setup-${version}-${arch}.${ext}",
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
       "createDesktopShortcut": false,
       "createStartMenuShortcut": true,
-      "shortcutName": "GlyphGrab"
+      "shortcutName": "GlyphGrab",
+      "uninstallDisplayName": "GlyphGrab",
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": true
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-portable-${arch}.${ext}"
     }
   }
 }

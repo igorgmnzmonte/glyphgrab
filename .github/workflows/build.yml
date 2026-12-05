@@ -1,0 +1,102 @@
+name: CI
+
+# Testa no Linux e no Windows e gera os executáveis do Windows (instalador NSIS + portátil).
+# Os .exe ficam disponíveis para download na aba Actions, em "Artifacts", de cada execução.
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Logs do Electron/Chromium no console dos testes.
+  ELECTRON_ENABLE_LOGGING: '1'
+
+jobs:
+  test-linux:
+    name: Testes (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Dependências do sistema (Electron + display virtual)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb libnss3 libgbm1 libasound2t64 libgtk-3-0
+          # Ubuntu 24.04 bloqueia user namespaces sem privilégio, que o sandbox do Chromium usa.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run prepare-assets
+      - run: pnpm run check
+      - name: Testes (unitários + Electron offscreen)
+        run: xvfb-run --auto-servernum pnpm test
+
+  windows:
+    name: Testes e build (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run prepare-assets
+      - run: pnpm run check
+
+      - name: Testes no Windows (unitários + Electron offscreen)
+        run: pnpm test
+
+      - name: Build (NSIS + portátil)
+        run: pnpm exec electron-builder --win --publish never
+
+      - name: OCR a partir do app empacotado
+        shell: pwsh
+        run: |
+          $out = & .\dist\win-unpacked\glyphgrab.exe --ocr-file=test\fixtures\terminal-dark.png | Out-String
+          Write-Host $out
+          if ($out -notmatch 'access denied') { throw 'OCR do app empacotado não reconheceu o texto esperado' }
+
+      - name: Conferir artefatos
+        shell: pwsh
+        run: |
+          Get-ChildItem dist\*.exe | Format-Table Name, Length
+          if (-not (Test-Path dist\GlyphGrab-Setup-*-x64.exe)) { throw 'instalador NSIS não gerado' }
+          if (-not (Test-Path dist\GlyphGrab-*-portable-x64.exe)) { throw '.exe portátil não gerado' }
+          if (-not (Test-Path dist\win-unpacked\resources\tessdata\por.traineddata.gz)) { throw 'tessdata ausente' }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GlyphGrab-windows-x64
+          path: |
+            dist/GlyphGrab-Setup-*-x64.exe
+            dist/GlyphGrab-*-portable-x64.exe
+          if-no-files-found: error
+          retention-days: 30

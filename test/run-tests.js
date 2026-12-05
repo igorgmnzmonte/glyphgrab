@@ -24,6 +24,19 @@ const cases = [
 ];
 
 let failed = 0;
+
+// 1) Suítes unitárias em Node puro (rápidas, multiplataforma): plataforma/Windows, ícones, Hyprland.
+for (const file of ['platform.test.js', 'icon.test.js', 'hyprland.test.js']) {
+  const r = spawnSync(process.execPath, [path.join(__dirname, file)], { cwd: root, encoding: 'utf8', timeout: 60000 });
+  process.stdout.write(r.stdout || '');
+  if (r.status !== 0) {
+    failed++;
+    console.log(`FAIL  suíte ${file} (status=${r.status})\n${r.stderr || ''}`);
+  }
+}
+
+// 2) Electron real em modo offscreen: OCR e overlay.
+console.log('# electron (OCR + overlay, offscreen)');
 for (const c of cases) {
   const r = spawnSync(electron, c.args, {
     cwd: root,

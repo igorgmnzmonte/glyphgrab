@@ -29,6 +29,7 @@ const { execFile, spawn } = require('child_process');
 const { fileURLToPath } = require('url');
 const { renderIconPNG } = require('./lib/icon');
 const hyprland = require('./lib/hyprland');
+const platform = require('./lib/platform');
 
 // ---------------------------------------------------------------------------
 // Constantes e detecção de ambiente
@@ -58,7 +59,7 @@ const IS_X11 = IS_LINUX && !IS_WAYLAND;
 const DESKTOP = (process.env.XDG_CURRENT_DESKTOP || '').toLowerCase();
 const IS_HYPRLAND = IS_LINUX && Boolean(process.env.HYPRLAND_INSTANCE_SIGNATURE);
 const IS_KDE = DESKTOP.includes('kde');
-const DEBUG = process.env.GLYPHGRAB_DEBUG === '1';
+const DEBUG = process.env.GLYPHGRAB_DEBUG === '1' || process.argv.includes('--glyphgrab-debug');
 
 const OVERLAY_FILE = path.join(__dirname, 'overlay.html');
 
@@ -104,6 +105,7 @@ let shortcutRegistered = false;
 let workerPromise = null;
 let workerIdleTimer = null;
 let ocrJobs = 0;
+let escapeArmed = false;
 
 // ---------------------------------------------------------------------------
 // Utilidades de processo (sempre execFile/spawn sem shell => sem injeção)
@@ -171,6 +173,15 @@ function pipeTo(cmd, args, text, timeout = 4000) {
 // ---------------------------------------------------------------------------
 
 function loadAppIcon() {
+  // Windows: uma representação por escala comum (100%..300%), para a bandeja do
+  // Windows 11 não reamostrar o ícone e deixá-lo borrado em DPI fracionado.
+  if (IS_WINDOWS) {
+    const [[base, baseScale], ...rest] = platform.trayIconSizes('win32');
+    const img = nativeImage.createFromBuffer(renderIconPNG(base), { scaleFactor: baseScale });
+    for (const [px, scaleFactor] of rest) img.addRepresentation({ scaleFactor, buffer: renderIconPNG(px) });
+    return img;
+  }
+
   const candidates = [
     path.join(__dirname, 'assets', 'icon.png'),
     path.join(__dirname, 'icon.png'),
@@ -231,18 +242,35 @@ function autostartExecLine() {
   return [process.execPath, app.getAppPath()].map(desktopExecQuote).join(' ');
 }
 
+function getAutostartSupport() {
+  return platform.autostartSupport({
+    platform: process.platform,
+    isPackaged: app.isPackaged,
+    execPath: process.execPath,
+    env: process.env,
+  });
+}
+
 function isAutostartEnabled() {
-  if (IS_LINUX) return fs.existsSync(autostartFile());
+  const support = getAutostartSupport();
+  if (!support.available) return false;
+  if (support.mechanism === 'xdg') return fs.existsSync(autostartFile());
   try {
-    return app.getLoginItemSettings().openAtLogin;
+    // No Windows a consulta precisa do mesmo caminho usado no registro.
+    return app.getLoginItemSettings({ path: support.path }).openAtLogin;
   } catch {
     return false;
   }
 }
 
 function setAutostart(enabled) {
+  const support = getAutostartSupport();
+  if (!support.available) {
+    refreshTrayMenu();
+    return;
+  }
   try {
-    if (IS_LINUX) {
+    if (support.mechanism === 'xdg') {
       const file = autostartFile();
       if (enabled) {
         fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -261,7 +289,9 @@ function setAutostart(enabled) {
         fs.unlinkSync(file);
       }
     } else {
-      app.setLoginItemSettings({ openAtLogin: enabled });
+      // Windows: HKCU\Software\Microsoft\Windows\CurrentVersion\Run apontando para o .exe instalado (ou o portátil original).
+      app.setLoginItemSettings({ openAtLogin: enabled, path: support.path, args: [] });
+      log('início automático:', enabled, support.path, support.portable ? '(portátil)' : '');
     }
   } catch (err) {
     warn('falha ao alterar início automático:', err.message);
@@ -300,12 +330,16 @@ function buildTrayMenu() {
       },
     },
     { type: 'separator' },
-    {
-      label: 'Iniciar com o Sistema',
-      type: 'checkbox',
-      checked: isAutostartEnabled(),
-      click: (item) => setAutostart(item.checked),
-    },
+    (() => {
+      const support = getAutostartSupport();
+      return {
+        label: support.available ? 'Iniciar com o Sistema' : `Iniciar com o Sistema (${support.reason})`,
+        type: 'checkbox',
+        enabled: support.available,
+        checked: isAutostartEnabled(),
+        click: (item) => setAutostart(item.checked),
+      };
+    })(),
     { label: 'Sair', click: () => app.quit() },
   ]);
 }
@@ -493,20 +527,24 @@ async function captureWithSpectacle() {
 }
 
 async function captureWithDesktopCapturer(display) {
-  // thumbnailSize em pixels FÍSICOS => imagem nítida em 125%/150%/200%.
-  const thumbnailSize = {
-    width: Math.round(display.bounds.width * display.scaleFactor),
-    height: Math.round(display.bounds.height * display.scaleFactor),
-  };
+  // thumbnailSize em pixels FÍSICOS do monitor alvo => imagem nítida em 125%/150%/175%.
+  const thumbnailSize = platform.physicalSize(display);
   const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize });
   if (!sources.length) throw new Error('desktopCapturer não retornou telas');
 
-  let source = sources.find((s) => s.display_id && String(s.display_id) === String(display.id));
-  if (!source) {
-    const index = screen.getAllDisplays().findIndex((d) => d.id === display.id);
-    source = sources[index] || sources[0];
-  }
+  // Vários monitores com resoluções/escalas diferentes: casa pela display_id
+  // (Windows/X11) e só recorre a heurísticas quando ela não vem (Wayland).
+  const picked = platform.pickScreenSource(
+    sources.map((s) => ({ ref: s, display_id: s.display_id, size: s.thumbnail.getSize() })),
+    display,
+    screen.getAllDisplays(),
+  );
+  const source = picked ? picked.source.ref : null;
   if (!source || source.thumbnail.isEmpty()) throw new Error('captura vazia (permissão negada?)');
+
+  const got = source.thumbnail.getSize();
+  log(`desktopCapturer: fonte "${source.name}" via ${picked.method}, ${got.width}x${got.height}`,
+    `(esperado ${thumbnailSize.width}x${thumbnailSize.height})`);
   return source.thumbnail.toPNG();
 }
 
@@ -562,6 +600,9 @@ async function triggerCapture(source) {
     .catch((err) => warn('pré-carregamento do OCR falhou (nova tentativa no recorte):', err.message));
 
   try {
+    // Disparo pelo menu da bandeja: espera o menu terminar de fechar (o Windows anima o
+    // fade-out) para ele não sair congelado na captura.
+    if (source === 'tray') await new Promise((r) => setTimeout(r, IS_WINDOWS ? 250 : 120));
     const cursor = await getCursorPoint();
     const display = screen.getDisplayNearestPoint(cursor);
     log('cursor', cursor, 'monitor', display.id, display.bounds, 'scale', display.scaleFactor);
@@ -602,6 +643,9 @@ function openOverlay(display, png) {
     hasShadow: false,
     enableLargerThanScreen: true,
     autoHideMenuBar: true,
+    // Windows 11 arredonda os cantos de janelas e thickFrame adiciona borda/sombra do DWM:
+    // ambos deixariam frestas no overlay de tela inteira.
+    ...(IS_WINDOWS ? { roundedCorners: false, thickFrame: false } : {}),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -629,6 +673,7 @@ function openOverlay(display, png) {
   });
 
   win.on('closed', () => {
+    disarmEscape();
     if (overlayWin === win) overlayWin = null;
     clearTimeout(overlayReadyTimer);
     pendingCapture = null;
@@ -650,6 +695,33 @@ function openOverlay(display, png) {
   });
 }
 
+/**
+ * Windows: ESC global enquanto o overlay está aberto. A proteção contra roubo de foco
+ * do Windows pode deixar a janela visível porém sem foco de teclado (comum quando o
+ * gatilho veio da bandeja); com o atalho global, ESC cancela mesmo assim.
+ */
+function armEscape() {
+  if (!IS_WINDOWS || escapeArmed) return;
+  try {
+    escapeArmed = globalShortcut.register('Escape', () => {
+      log('ESC global: cancelando overlay');
+      closeOverlay();
+    });
+  } catch (err) {
+    log('ESC global indisponível:', err.message);
+  }
+}
+
+function disarmEscape() {
+  if (!escapeArmed) return;
+  escapeArmed = false;
+  try {
+    globalShortcut.unregister('Escape');
+  } catch {
+    // já liberado
+  }
+}
+
 function showOverlay() {
   if (!overlayWin || !pendingCapture) return;
   clearTimeout(overlayReadyTimer);
@@ -659,13 +731,25 @@ function showOverlay() {
   // Wayland ignora posição de janela: em tela cheia o compositor cobre o monitor
   // em foco (no Hyprland/KDE é o monitor sob o cursor por padrão).
   if (IS_WAYLAND) overlayWin.setFullScreen(true);
+  if (IS_WINDOWS) {
+    // Monitores com DPI diferentes: ao entrar no monitor alvo o Windows reescala a janela
+    // (WM_DPICHANGED) e o primeiro setBounds pode sair com tamanho do DPI anterior.
+    // Reaplicar depois de visível corrige; confere com tolerância de arredondamento.
+    if (!platform.sameBounds(overlayWin.getBounds(), bounds)) overlayWin.setBounds(bounds);
+    if (!platform.sameBounds(overlayWin.getBounds(), bounds)) {
+      log('overlay: bounds divergentes após ajuste', overlayWin.getBounds(), bounds);
+    }
+  }
   overlayWin.setAlwaysOnTop(true, 'screen-saver');
   overlayWin.focus();
+  if (IS_WINDOWS) overlayWin.moveTop();
   overlayWin.webContents.focus();
+  armEscape();
 }
 
 function closeOverlay() {
   clearTimeout(overlayReadyTimer);
+  disarmEscape();
   const win = overlayWin;
   overlayWin = null;
   pendingCapture = null;
@@ -712,6 +796,7 @@ function registerIpc() {
   ipcMain.on('overlay:hide', (event) => {
     if (!fromOverlay(event)) return;
     const win = overlayWin;
+    disarmEscape();
     win.hide();
     // Se o recorte nunca chegar, não deixar uma janela oculta bloqueando novas capturas.
     clearTimeout(overlayReadyTimer);
@@ -745,10 +830,7 @@ function registerIpc() {
 // ---------------------------------------------------------------------------
 
 function findBundledTessdata() {
-  const candidates = [
-    process.resourcesPath ? path.join(process.resourcesPath, 'tessdata') : null,
-    path.join(__dirname, 'tessdata'),
-  ].filter(Boolean);
+  const candidates = platform.tessdataCandidates({ resourcesPath: process.resourcesPath, appDir: __dirname });
   return (
     candidates.find((dir) => OCR_LANGS.every((l) => fs.existsSync(path.join(dir, `${l}.traineddata.gz`)))) || null
   );
@@ -981,7 +1063,10 @@ if (ocrFileArg) {
     }
   });
 
-  if (IS_WINDOWS) app.setAppUserModelId('io.github.igorgmnzmonte.glyphgrab');
+  // Notificações do Windows 10/11 com nome e ícone do app (e não "Electron").
+  if (IS_WINDOWS) {
+    app.setAppUserModelId(platform.appUserModelId({ isPackaged: app.isPackaged, execPath: process.execPath }));
+  }
 
   app.whenReady().then(() => {
     log(`sessão: ${SESSION_TYPE || 'n/d'} | desktop: ${DESKTOP || 'n/d'} | wayland=${IS_WAYLAND} x11=${IS_X11}`);

@@ -15,15 +15,21 @@ glyphgrab/
 ├── overlay.html            # janela de recorte (CSP restritiva)
 ├── overlay.css
 ├── overlay.js              # seleção, recorte nativo, pré-processamento
-├── lib/icon.js             # ícone desenhado em código (PNG gerado em memória)
+├── lib/icon.js             # ícone desenhado em código (PNG e ICO gerados sem deps nativas)
+├── lib/platform.js         # monitores/DPI, autostart, caminhos, AppUserModelId (testável)
+├── lib/hyprland.js         # dica de bind do Hyprland (testável)
 ├── scripts/
-│   ├── gen-icon.js         # gera build/icon.png e assets/icon.png
+│   ├── gen-icon.js         # gera build/icon.png, build/icon.ico e assets/icon.png
 │   └── fetch-tessdata.js   # baixa eng/por .traineddata.gz para ./tessdata
 ├── assets/icon.png         # (gerado) ícone do tray — opcional, há fallback em memória
-├── build/icon.png          # (gerado) ícone do instalador
+├── build/icon.png          # (gerado) ícone do pacote Linux
+├── build/icon.ico          # (gerado) ícone do Windows: 16/24/32/48/64 BMP + 256 PNG
 ├── tessdata/               # (gerado) modelos OCR embutidos no pacote
 └── test/
-    ├── run-tests.js        # pnpm test
+    ├── run-tests.js        # pnpm test (suítes unitárias + Electron offscreen)
+    ├── platform.test.js    # multi-monitor, DPI, autostart, caminhos Windows
+    ├── icon.test.js        # PNG e ICO
+    ├── hyprland.test.js
     ├── overlay-harness.js  # overlay em janela offscreen com captura falsa
     └── fixtures/           # imagens sintéticas de teste
 ```
@@ -58,7 +64,7 @@ pnpm run prepare-assets   # ícones + modelos OCR locais (opcional em dev; sem e
 
 ```bash
 pnpm start              # normal (fica só na bandeja)
-pnpm dev                # com logs detalhados (GLYPHGRAB_DEBUG=1)
+pnpm dev                # com logs detalhados (--glyphgrab-debug)
 pnpm dev:nosandbox      # só se o sandbox do Chromium falhar no seu sistema
 pnpm run capture        # dispara captura na instância já aberta (single-instance)
 pnpm test               # testes seguros (não capturam tela nem tocam o clipboard)
@@ -71,7 +77,7 @@ Variáveis úteis:
 
 | Variável | Efeito |
 |---|---|
-| `GLYPHGRAB_DEBUG=1` | logs no terminal |
+| `GLYPHGRAB_DEBUG=1` (ou a flag `--glyphgrab-debug`) | logs no terminal |
 | `GLYPHGRAB_NO_GLOBAL_SHORTCUT=1` | não registra `Ctrl+Shift+X` (use o atalho do DE) |
 | `GLYPHGRAB_CAPTURE_BACKEND=grim\|spectacle\|desktop` | força o método de captura |
 | `GLYPHGRAB_OCR_IDLE_MS=120000` | libera o worker OCR após N ms sem uso (padrão 2 min; `0` = nunca) |
@@ -125,7 +131,7 @@ pnpm run dist:linux     # dist/GlyphGrab-1.0.0-x86_64.AppImage e dist/GlyphGrab-
 sudo pacman -U dist/GlyphGrab-1.0.0-x64.pacman      # instala em /opt/GlyphGrab + /usr/bin/glyphgrab
 # ou: chmod +x dist/GlyphGrab-*.AppImage && ./dist/GlyphGrab-*.AppImage
 
-pnpm run dist:win       # NSIS — prefira gerar no Windows (no Linux exige wine para ícone/metadados)
+pnpm run dist:win       # instalador NSIS + .exe portátil (no Linux exige wine para ícone/metadados)
 pnpm run pack           # só a pasta dist/linux-unpacked, para testar rápido
 ```
 
@@ -134,7 +140,57 @@ funciona offline logo após instalar. Os modelos descompactados ficam em cache e
 `~/.config/GlyphGrab/tessdata-cache`.
 
 
-## 6. Como funciona por plataforma
+## 6. Windows 10 / 11
+
+Pré-requisitos (PowerShell):
+
+```powershell
+winget install OpenJS.NodeJS.LTS
+winget install pnpm.pnpm          # ou: npm install -g pnpm
+git clone https://github.com/igorgmnzmonte/glyphgrab.git
+cd glyphgrab
+pnpm install
+pnpm run prepare-assets           # ícones (.png/.ico) + modelos OCR locais
+```
+
+Modo dev e testes (PowerShell ou CMD — os scripts não dependem de variáveis no estilo `VAR=1`):
+
+```powershell
+pnpm start                        # fica na bandeja; Ctrl+Shift+X ou clique no ícone
+pnpm dev                          # o mesmo, com logs (--glyphgrab-debug)
+pnpm test                         # 40 testes: unitários + Electron offscreen
+.\node_modules\.bin\electron . --ocr-file=test\fixtures\terminal-dark.png   # OCR sem UI
+```
+
+Gerar os executáveis (em `dist\`):
+
+```powershell
+pnpm run dist:win                 # os dois alvos abaixo
+#   GlyphGrab-Setup-1.0.0-x64.exe       instalador NSIS, por usuário, escolhe a pasta
+#   GlyphGrab-1.0.0-portable-x64.exe    executável único, sem instalação
+pnpm run pack:win                 # só a pasta dist\win-unpacked, para testar rápido
+```
+
+Comportamento específico do Windows:
+
+- **Vários monitores / DPI misto:** a captura usa o monitor sob o cursor, em pixels físicos
+  (`bounds × scaleFactor`), e é associada à fonte do `desktopCapturer` pela `display_id`
+  (funciona com monitores à esquerda/acima do principal, com coordenadas negativas). O overlay
+  é reposicionado depois de visível, porque o Windows reescala a janela ao trocar de DPI.
+- **Foco/ESC:** o overlay vem para frente com prioridade `screen-saver` e, enquanto está aberto,
+  `Esc` é registrado como atalho global — cancela mesmo se o Windows negar o foco à janela.
+- **Notificações:** o AppUserModelId é o mesmo `appId` do instalador, então o Windows mostra
+  "GlyphGrab" e o ícone na Central de Ações. Em modo dev (sem atalho no Menu Iniciar) o Windows
+  pode exibir o remetente como "electron.exe".
+- **Iniciar com o Sistema:** usa `HKCU\...\Run` via `app.setLoginItemSettings`. Fica desativado em
+  modo dev (registraria o `electron.exe` genérico). No portátil, aponta para o `.exe` original,
+  não para a pasta temporária em que ele se extrai.
+- **Bandeja:** ícone com representações de 16 px (100%) a 48 px (300%), com desenho simplificado
+  nos tamanhos pequenos para não ficar borrado.
+- O SmartScreen pode avisar na primeira execução, porque o executável não é assinado
+  digitalmente ("Mais informações" → "Executar assim mesmo").
+
+## 7. Como funciona por plataforma
 
 | Ambiente | Captura | Monitor sob o cursor | Clipboard |
 |---|---|---|---|
@@ -146,7 +202,7 @@ funciona offline logo após instalar. Os modelos descompactados ficam em cache e
 No Wayland uma janela não escolhe a própria posição: o overlay abre em tela cheia no monitor
 em foco (no Hyprland/KDE, por padrão, o monitor sob o cursor).
 
-## 7. Segurança
+## 8. Segurança
 
 - Renderer com `contextIsolation`, `sandbox`, sem `nodeIntegration`; preload expõe 5 funções.
 - CSP sem rede e sem scripts inline; navegação, `window.open` e `<webview>` bloqueados;

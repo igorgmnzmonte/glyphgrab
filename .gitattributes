@@ -1,0 +1,8 @@
+# Texto sempre com LF (os testes comparam saídas byte a byte em Linux e Windows).
+* text=auto eol=lf
+
+# Binários: nunca converter quebras de linha.
+*.png binary
+*.ico binary
+*.gz binary
+*.exe binary
