@@ -131,18 +131,18 @@ T = [
 
     # faq
     ('<h2 id="faq-h">Questions</h2>', '<h2 id="faq-h">Perguntas</h2>'),
-    ('<p>GlyphGrab is a one-person open-source project. Bugs and requests go to GitHub: <a class="link" href="https://github.com/igorgmnzmonte/glyphgrab/issues">open an issue</a>.</p>',
+    ('<p>Bugs and requests go to GitHub: <a class="link" href="https://github.com/igorgmnzmonte/glyphgrab/issues">open an issue</a>.</p>',
      '<p>Bugs e pedidos vão para o GitHub: <a class="link" href="https://github.com/igorgmnzmonte/glyphgrab/issues">abra uma issue</a>.</p>'),
     ('aria-label="Runs on Windows 10 and 11, Ubuntu, Arch Linux, KDE Plasma and GNOME"',
      'aria-label="Roda no Windows 10 e 11, Ubuntu, Arch Linux, KDE Plasma e GNOME"'),
     ('alt="">Any x86_64 Linux</span>', 'alt="">Qualquer Linux x86_64</span>'),
     ('<h3>Does GlyphGrab upload screenshots?</h3><p>No. The OCR models ship in the package and the capture is read on your computer, so it works offline.</p>',
      '<h3>O GlyphGrab envia capturas para a internet?</h3><p>Não. Os modelos de OCR vêm no pacote e a captura é lida no seu computador, então funciona offline.</p>'),
-    ('<h3>Why does Windows warn on first launch?</h3><p>The executable is not code-signed. Click More info, then Run anyway; <code>SHA256SUMS.txt</code> lets you check the file.</p>',
+    ('<h3>Why does Windows warn on first launch?</h3><p>It is not code-signed. Click More info, then Run anyway.</p>',
      '<h3>Por que o Windows avisa na primeira execução?</h3><p>Ele não tem assinatura de código. Clique em Mais informações e em Executar assim mesmo.</p>'),
     ('<h3>Does the shortcut work on Linux Wayland?</h3><p>On KDE and GNOME, yes. Hyprland ignores app shortcuts, so you add one bind line.</p>',
      '<h3>O atalho funciona no Linux com Wayland?</h3><p>No KDE e no GNOME, sim. O Hyprland ignora atalhos de apps; basta uma linha de bind.</p>'),
-    ('<h3>How much memory does GlyphGrab use?</h3><p>About 270 MB idle, as an Electron app. OCR adds 90 to 190 MB and is freed after 2 minutes idle.</p>',
+    ('<h3>How much memory does GlyphGrab use?</h3><p>About 270 MB idle. OCR adds 90 to 190 MB, freed after 2 minutes idle.</p>',
      '<h3>Quanta memória o GlyphGrab usa?</h3><p>Uns 270 MB parado. O OCR soma 90 a 190 MB e é liberado após 2 min sem uso.</p>'),
     ('<h3>Can GlyphGrab read an image file?</h3><p>Yes. <code>glyphgrab --ocr-file=shot.png</code> prints the text and exits, with no window.</p>',
      '<h3>O GlyphGrab lê um arquivo de imagem?</h3><p>Sim. <code>glyphgrab --ocr-file=shot.png</code> imprime o texto e sai, sem abrir janela.</p>'),
@@ -167,6 +167,7 @@ T = [
     ('<li><a href="./" aria-current="page">English</a></li><li><a href="pt/" hreflang="pt-BR" lang="pt-BR">Português</a></li>',
      '<li><a href="../" hreflang="en" lang="en">English</a></li><li><a href="./" aria-current="page">Português</a></li>'),
     ('Product names and logos are trademarks of their owners', 'Nomes e logotipos de produtos são marcas de seus donos'),
+    ('<span>Built by <a href="https://github.com/igorgmnzmonte">', '<span>Desenvolvido por <a href="https://github.com/igorgmnzmonte">'),
 ]
 
 out = src
