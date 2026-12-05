@@ -148,4 +148,19 @@ s.test('scripts do package.json: sem flags reservadas do Node (Electron sai com 
   }
 });
 
+// Notebook com Hyprland, escala 1 e text-scaling-factor 1.15 no GNOME: o Chromium multiplicava a
+// escala do texto no devicePixelRatio (1.15625), a página ficava maior que a janela e o overlay
+// mostrava a tela com zoom, cortando a borda direita e a de baixo.
+s.test('Wayland: ignora o text-scaling-factor do GSettings (overlay 1:1 com a tela)', () => {
+  assert.deepStrictEqual(p.textScaleEnv({ isWayland: true, env: {} }), { GSETTINGS_BACKEND: 'memory' });
+});
+
+s.test('X11, Windows e macOS: nada muda (a escala do texto já entra nos tamanhos da janela)', () => {
+  assert.strictEqual(p.textScaleEnv({ isWayland: false, env: {} }), null);
+});
+
+s.test('Wayland com GSETTINGS_BACKEND definido pelo usuário: respeita o valor', () => {
+  assert.strictEqual(p.textScaleEnv({ isWayland: true, env: { GSETTINGS_BACKEND: 'keyfile' } }), null);
+});
+
 s.run();

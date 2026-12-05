@@ -57,6 +57,8 @@ const IS_WINDOWS = process.platform === 'win32';
 const SESSION_TYPE = (process.env.XDG_SESSION_TYPE || '').toLowerCase();
 const IS_WAYLAND = IS_LINUX && (SESSION_TYPE === 'wayland' || Boolean(process.env.WAYLAND_DISPLAY));
 const IS_X11 = IS_LINUX && !IS_WAYLAND;
+// Antes de qualquer janela: o Chromium lê o GSettings ao criar a primeira (ver platform.textScaleEnv).
+Object.assign(process.env, platform.textScaleEnv({ isWayland: IS_WAYLAND, env: process.env }) || {});
 const DESKTOP = (process.env.XDG_CURRENT_DESKTOP || '').toLowerCase();
 const IS_HYPRLAND = IS_LINUX && Boolean(process.env.HYPRLAND_INSTANCE_SIGNATURE);
 const IS_KDE = DESKTOP.includes('kde');
@@ -764,6 +766,22 @@ function showOverlay() {
   if (IS_WINDOWS) overlayWin.moveTop();
   overlayWin.webContents.focus();
   armEscape();
+  if (DEBUG) logOverlayGeometry(overlayWin, bounds);
+}
+
+/** Diagnóstico (GLYPHGRAB_DEBUG=1): o que a janela e a página do overlay acham do próprio tamanho. */
+function logOverlayGeometry(win, bounds) {
+  setTimeout(async () => {
+    if (win.isDestroyed()) return;
+    try {
+      const page = await win.webContents.executeJavaScript(
+        'JSON.stringify({ inner: [innerWidth, innerHeight], dpr: devicePixelRatio, screen: [screen.width, screen.height], img: [document.getElementById("shot").naturalWidth, document.getElementById("shot").naturalHeight], vv: visualViewport && [visualViewport.width, visualViewport.height, visualViewport.scale] })',
+      );
+      log('overlay geometria: alvo', bounds, 'janela', win.getBounds(), 'conteúdo', win.getContentBounds(), 'fullscreen', win.isFullScreen(), 'zoom', win.webContents.getZoomFactor(), 'página', page);
+    } catch (err) {
+      log('overlay geometria: falhou', err.message);
+    }
+  }, 900);
 }
 
 function closeOverlay() {
